@@ -984,6 +984,66 @@ export default function Admin() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Edit Setting Modal */}
+      <Dialog open={editSettingModalOpen} onOpenChange={setEditSettingModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit System Setting</DialogTitle>
+            <DialogDescription>
+              Update the value for {selectedSetting?.settingKey?.replace(/_/g, ' ')}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...settingForm}>
+            <form onSubmit={settingForm.handleSubmit(onSettingSubmit)} className="space-y-4">
+              <FormField
+                control={settingForm.control}
+                name="settingValue"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Value {selectedSetting?.settingType === 'decimal' && '(USD)'}
+                    </FormLabel>
+                    <FormControl>
+                      <Input 
+                        type={selectedSetting?.settingType === 'decimal' ? 'number' : 'text'}
+                        step={selectedSetting?.settingType === 'decimal' ? '0.01' : undefined}
+                        min={selectedSetting?.settingType === 'decimal' ? '0' : undefined}
+                        placeholder={selectedSetting?.settingType === 'decimal' ? 'Enter amount' : 'Enter value'}
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {selectedSetting?.description && (
+                <div className="bg-blue-50 p-3 rounded-lg">
+                  <div className="text-sm text-blue-700">
+                    <strong>Description:</strong> {selectedSetting.description}
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-amber-50 p-3 rounded-lg">
+                <div className="text-sm text-amber-700">
+                  <strong>Note:</strong> Changes to system settings take effect immediately and will be logged for audit purposes.
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setEditSettingModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateSettingMutation.isPending}>
+                  {updateSettingMutation.isPending ? "Updating..." : "Update Setting"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
