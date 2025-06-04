@@ -1128,6 +1128,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = parseInt(req.params.id);
       const permissions = req.body;
       
+      // Get current user data for logging
+      const currentUser = await storage.getUser(userId);
+      if (!currentUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const oldPermissions = {
+        cardOrderingEnabled: currentUser.cardOrderingEnabled,
+        cardManagementEnabled: currentUser.cardManagementEnabled,
+        cardLockUnlockEnabled: currentUser.cardLockUnlockEnabled,
+        cardLimitsEnabled: currentUser.cardLimitsEnabled,
+      };
+      
       const user = await storage.updateUserCardPermissions(userId, permissions);
       
       await storage.createAdminLog({
@@ -1135,7 +1148,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         action: "update_card_permissions",
         entityType: "user",
         entityId: userId,
-        details: permissions
+        oldValues: JSON.stringify(oldPermissions),
+        newValues: JSON.stringify(permissions),
       });
       
       res.json(user);
