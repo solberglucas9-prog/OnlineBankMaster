@@ -1,14 +1,31 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PiggyBank, Wallet, Eye, MoreHorizontal } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PiggyBank, Wallet, Eye, MoreHorizontal, CreditCard, Calendar, DollarSign } from "lucide-react";
 import { formatCurrency, formatAccountNumber } from "@/lib/auth";
+import type { Account } from "@shared/schema";
 
 export default function Accounts() {
-  const { data: accounts = [] } = useQuery({
+  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showManageModal, setShowManageModal] = useState(false);
+
+  const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
   });
+
+  const handleViewDetails = (account: Account) => {
+    setSelectedAccount(account);
+    setShowDetailsModal(true);
+  };
+
+  const handleManage = (account: Account) => {
+    setSelectedAccount(account);
+    setShowManageModal(true);
+  };
 
   const getAccountIcon = (type: string) => {
     return type === 'savings' ? Wallet : PiggyBank;
@@ -78,11 +95,20 @@ export default function Accounts() {
                     </div>
 
                     <div className="flex space-x-2 pt-4">
-                      <Button variant="outline" size="sm" className="flex-1">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => handleViewDetails(account)}
+                      >
                         <Eye className="h-4 w-4 mr-2" />
                         View Details
                       </Button>
-                      <Button size="sm" className="flex-1 bg-bank-primary hover:bg-blue-700">
+                      <Button 
+                        size="sm" 
+                        className="flex-1 bg-bank-primary hover:bg-blue-700"
+                        onClick={() => handleManage(account)}
+                      >
                         Manage
                       </Button>
                     </div>
@@ -108,6 +134,118 @@ export default function Accounts() {
           </Card>
         )}
       </div>
+
+      {/* Account Details Modal */}
+      <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Account Details</DialogTitle>
+          </DialogHeader>
+          {selectedAccount && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-2">Account Information</h3>
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-sm text-gray-500">Account Name:</span>
+                      <p className="font-medium">{selectedAccount.accountName}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Account Number:</span>
+                      <p className="font-medium">{formatAccountNumber(selectedAccount.accountNumber)}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Account Type:</span>
+                      <p className="font-medium capitalize">{selectedAccount.accountType}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Status:</span>
+                      <p className={`font-medium ${selectedAccount.isActive ? 'text-green-600' : 'text-red-600'}`}>
+                        {selectedAccount.isActive ? 'Active' : 'Inactive'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-2">Balance Information</h3>
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-sm text-gray-500">Available Balance:</span>
+                      <p className="text-2xl font-bold text-green-600">{formatCurrency(selectedAccount.balance)}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Account Created:</span>
+                      <p className="font-medium">{new Date(selectedAccount.createdAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t pt-4">
+                <h3 className="font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                <div className="grid grid-cols-3 gap-4">
+                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                    <DollarSign className="h-4 w-4" />
+                    <span>Transfer</span>
+                  </Button>
+                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                    <Calendar className="h-4 w-4" />
+                    <span>Statements</span>
+                  </Button>
+                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                    <CreditCard className="h-4 w-4" />
+                    <span>Cards</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Account Management Modal */}
+      <Dialog open={showManageModal} onOpenChange={setShowManageModal}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Manage Account</DialogTitle>
+          </DialogHeader>
+          {selectedAccount && (
+            <div className="space-y-4">
+              <div className="text-center">
+                <h3 className="text-lg font-semibold">{selectedAccount.accountName}</h3>
+                <p className="text-gray-500">{formatAccountNumber(selectedAccount.accountNumber)}</p>
+                <p className="text-2xl font-bold text-green-600 mt-2">{formatCurrency(selectedAccount.balance)}</p>
+              </div>
+
+              <div className="space-y-3">
+                <Button className="w-full" variant="outline">
+                  <DollarSign className="h-4 w-4 mr-2" />
+                  Make a Transfer
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <Calendar className="h-4 w-4 mr-2" />
+                  View Statements
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Request Debit Card
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Account Settings
+                </Button>
+              </div>
+
+              <div className="border-t pt-4">
+                <p className="text-sm text-gray-500 text-center">
+                  Need help? Contact customer support at 1-800-BANK-HELP
+                </p>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
