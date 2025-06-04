@@ -121,18 +121,18 @@ export function Navigation() {
         </div>
       </div>
       
-      {/* Mobile menu */}
+      {/* Enhanced Mobile menu */}
       {isMobileMenuOpen && (
         <div className="md:hidden">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-gray-50">
+          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white border-t border-gray-200 shadow-lg">
             {navigationItems.map((item) => (
               <Link key={item.href} href={item.href}>
                 <Button
                   variant="ghost"
-                  className={`w-full justify-start ${
+                  className={`w-full justify-start px-4 py-3 text-base font-medium rounded-lg ${
                     isActive(item.href)
-                      ? "text-bank-primary bg-blue-50"
-                      : "text-gray-500"
+                      ? "text-bank-primary bg-blue-50 border-l-4 border-bank-primary"
+                      : "text-gray-600 hover:text-bank-primary hover:bg-gray-50"
                   }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
@@ -140,6 +140,39 @@ export function Navigation() {
                 </Button>
               </Link>
             ))}
+            {adminItems.map((item) => (
+              <Link key={item.href} href={item.href}>
+                <Button
+                  variant="ghost"
+                  className={`w-full justify-start px-4 py-3 text-base font-medium rounded-lg ${
+                    isActive(item.href)
+                      ? "text-blue-600 bg-blue-50 border-l-4 border-blue-600"
+                      : "text-blue-500 hover:text-blue-600 hover:bg-blue-50"
+                  }`}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </Button>
+              </Link>
+            ))}
+            <div className="border-t border-gray-200 pt-4 mt-4">
+              <div className="px-4 py-2 text-sm text-gray-500">
+                Last login: {user.lastLogin ? formatDateTime(user.lastLogin) : "First time"}
+              </div>
+              <div className="px-4 py-2">
+                <Button
+                  variant="outline"
+                  className="w-full text-red-600 border-red-200 hover:bg-red-50"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    logout();
+                  }}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Logout
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
