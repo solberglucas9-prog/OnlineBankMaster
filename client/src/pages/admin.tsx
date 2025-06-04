@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -15,7 +16,7 @@ import { formatCurrency, formatDate } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { adminUserUpdateSchema, adminWireTransferUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
-import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter } from "lucide-react";
+import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter, Lock, Unlock, Settings } from "lucide-react";
 
 export default function Admin() {
   const [selectedTab, setSelectedTab] = useState("users");

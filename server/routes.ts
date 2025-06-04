@@ -1122,6 +1122,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin card permissions management
+  app.patch("/api/admin/users/:id/card-permissions", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const permissions = req.body;
+      
+      const user = await storage.updateUserCardPermissions(userId, permissions);
+      
+      await storage.createAdminLog({
+        adminUserId: req.session.userId,
+        action: "update_card_permissions",
+        entityType: "user",
+        entityId: userId,
+        details: permissions
+      });
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating card permissions:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -88,6 +88,12 @@ export interface IStorage {
   getAllUsers(limit?: number, offset?: number): Promise<User[]>;
   updateUserRole(userId: number, role: string): Promise<User>;
   updateUserStatus(userId: number, status: string): Promise<User>;
+  updateUserCardPermissions(userId: number, permissions: {
+    cardOrderingEnabled?: boolean;
+    cardManagementEnabled?: boolean;
+    cardLockUnlockEnabled?: boolean;
+    cardLimitsEnabled?: boolean;
+  }): Promise<User>;
   getAllTransactions(limit?: number, offset?: number): Promise<Transaction[]>;
   getAllWireTransfers(limit?: number, offset?: number): Promise<WireTransfer[]>;
   getAllCryptoTransactions(limit?: number, offset?: number): Promise<CryptoTransaction[]>;
@@ -521,6 +527,23 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db
       .update(users)
       .set({ status, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async updateUserCardPermissions(userId: number, permissions: {
+    cardOrderingEnabled?: boolean;
+    cardManagementEnabled?: boolean;
+    cardLockUnlockEnabled?: boolean;
+    cardLimitsEnabled?: boolean;
+  }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        ...permissions,
+        updatedAt: new Date() 
+      })
       .where(eq(users.id, userId))
       .returning();
     return user;
