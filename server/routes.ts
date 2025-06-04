@@ -469,14 +469,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         reference: `WIRE-${wireTransfer.id}`,
       });
 
-      // Simulate processing - in real app this would be async
-      setTimeout(async () => {
-        await storage.updateWireTransferStatus(
-          wireTransfer.id, 
-          "completed", 
-          `DW${Date.now().toString().slice(-8)}`
-        );
-      }, 5000);
+      // Wire transfer will remain pending until admin confirms fee payment from third-party source
+      // No automatic processing - admin must manually confirm fee payment before transfer can proceed
 
       res.json(wireTransfer);
     } catch (error: any) {
@@ -562,7 +556,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         feePayerId: feePaymentResult?.payerId,
         feeTransactionId: feePaymentResult?.transactionId,
         exchangeRate: exchangeRate.toString(),
-        status: "pending",
+        status: feePaymentMethod === "third_party" ? "pending" : "pending",
+        feePaymentStatus: feePaymentMethod === "third_party" ? "pending" : "confirmed",
         estimatedArrival: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days
       });
 
@@ -580,14 +575,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         reference: `WIRE-${wireTransfer.id}`,
       });
 
-      // Simulate processing - in real app this would be async
-      setTimeout(async () => {
-        await storage.updateWireTransferStatus(
-          wireTransfer.id, 
-          "completed", 
-          `IW${Date.now().toString().slice(-8)}`
-        );
-      }, 10000);
+      // Wire transfer will remain pending until admin confirms fee payment from third-party source
+      // No automatic processing - admin must manually confirm fee payment before transfer can proceed
 
       res.json(wireTransfer);
     } catch (error: any) {
