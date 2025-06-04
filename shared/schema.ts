@@ -262,6 +262,22 @@ export const insertWireTransferSchema = createInsertSchema(wireTransfers).omit({
 
 export const insertSessionSchema = createInsertSchema(sessions);
 
+export const insertCryptoWalletSchema = createInsertSchema(cryptoWallets).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCryptoTransactionSchema = createInsertSchema(cryptoTransactions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Login Schema
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -338,6 +354,49 @@ export const internationalWireSchema = z.object({
   feePayerId: z.string().optional(),
 });
 
+// Crypto Deposit/Withdrawal Schemas
+export const cryptoDepositSchema = z.object({
+  bankAccountId: z.number(),
+  cryptocurrency: z.enum(["BTC", "ETH", "USDT", "USDC", "LTC"]),
+  usdAmount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  walletAddress: z.string().min(1, "Wallet address is required"),
+});
+
+export const cryptoWithdrawalSchema = z.object({
+  bankAccountId: z.number(),
+  cryptocurrency: z.enum(["BTC", "ETH", "USDT", "USDC", "LTC"]),
+  cryptoAmount: z.string().regex(/^\d+(\.\d{1,8})?$/, "Invalid crypto amount format"),
+  toAddress: z.string().min(1, "Destination address is required"),
+  notes: z.string().optional(),
+});
+
+// Admin Management Schemas
+export const adminUserUpdateSchema = z.object({
+  userId: z.number(),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Invalid email address"),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  status: z.enum(["active", "suspended", "inactive"]),
+  role: z.enum(["user", "admin", "super_admin"]),
+});
+
+export const adminTransactionUpdateSchema = z.object({
+  transactionId: z.number(),
+  status: z.enum(["pending", "completed", "failed"]),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format").optional(),
+  description: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const adminWireTransferUpdateSchema = z.object({
+  wireTransferId: z.number(),
+  status: z.enum(["pending", "processing", "completed", "failed", "cancelled"]),
+  confirmationNumber: z.string().optional(),
+  notes: z.string().optional(),
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -359,3 +418,18 @@ export type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
 export type PasswordUpdateData = z.infer<typeof passwordUpdateSchema>;
 export type DomesticWireData = z.infer<typeof domesticWireSchema>;
 export type InternationalWireData = z.infer<typeof internationalWireSchema>;
+
+// Crypto Types
+export type InsertCryptoWallet = z.infer<typeof insertCryptoWalletSchema>;
+export type CryptoWallet = typeof cryptoWallets.$inferSelect;
+export type InsertCryptoTransaction = z.infer<typeof insertCryptoTransactionSchema>;
+export type CryptoTransaction = typeof cryptoTransactions.$inferSelect;
+export type CryptoDepositData = z.infer<typeof cryptoDepositSchema>;
+export type CryptoWithdrawalData = z.infer<typeof cryptoWithdrawalSchema>;
+
+// Admin Types
+export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
+export type AdminLog = typeof adminLogs.$inferSelect;
+export type AdminUserUpdateData = z.infer<typeof adminUserUpdateSchema>;
+export type AdminTransactionUpdateData = z.infer<typeof adminTransactionUpdateSchema>;
+export type AdminWireTransferUpdateData = z.infer<typeof adminWireTransferUpdateSchema>;

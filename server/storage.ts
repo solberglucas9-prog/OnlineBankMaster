@@ -5,6 +5,9 @@ import {
   payees, 
   billPayments,
   wireTransfers,
+  cryptoWallets,
+  cryptoTransactions,
+  adminLogs,
   type User, 
   type InsertUser,
   type Account,
@@ -17,6 +20,12 @@ import {
   type InsertBillPayment,
   type WireTransfer,
   type InsertWireTransfer,
+  type CryptoWallet,
+  type InsertCryptoWallet,
+  type CryptoTransaction,
+  type InsertCryptoTransaction,
+  type AdminLog,
+  type InsertAdminLog,
   type ProfileUpdateData
 } from "@shared/schema";
 import { db } from "./db";
@@ -58,6 +67,29 @@ export interface IStorage {
   getWireTransfer(id: number): Promise<WireTransfer | undefined>;
   createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer>;
   updateWireTransferStatus(id: number, status: string, confirmationNumber?: string): Promise<WireTransfer>;
+
+  // Crypto wallet methods
+  getUserCryptoWallets(userId: number): Promise<CryptoWallet[]>;
+  getCryptoWallet(id: number): Promise<CryptoWallet | undefined>;
+  getCryptoWalletByAddress(address: string): Promise<CryptoWallet | undefined>;
+  createCryptoWallet(insertWallet: InsertCryptoWallet): Promise<CryptoWallet>;
+  updateCryptoWalletBalance(id: number, newBalance: string): Promise<void>;
+
+  // Crypto transaction methods
+  getUserCryptoTransactions(userId: number, limit?: number, offset?: number): Promise<CryptoTransaction[]>;
+  getCryptoTransaction(id: number): Promise<CryptoTransaction | undefined>;
+  createCryptoTransaction(insertTransaction: InsertCryptoTransaction): Promise<CryptoTransaction>;
+  updateCryptoTransactionStatus(id: number, status: string, transactionHash?: string, confirmations?: number): Promise<CryptoTransaction>;
+
+  // Admin methods
+  getAllUsers(limit?: number, offset?: number): Promise<User[]>;
+  updateUserRole(userId: number, role: string): Promise<User>;
+  updateUserStatus(userId: number, status: string): Promise<User>;
+  getAllTransactions(limit?: number, offset?: number): Promise<Transaction[]>;
+  getAllWireTransfers(limit?: number, offset?: number): Promise<WireTransfer[]>;
+  getAllCryptoTransactions(limit?: number, offset?: number): Promise<CryptoTransaction[]>;
+  createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog>;
+  getAdminLogs(limit?: number, offset?: number): Promise<AdminLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
