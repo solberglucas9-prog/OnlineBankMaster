@@ -561,6 +561,17 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
           </div>
         )}
       </DialogContent>
+      
+      {/* Payment Notice Modal */}
+      {showPaymentNotice && createdWireId && wireData && (
+        <PaymentNoticeModal
+          isOpen={showPaymentNotice}
+          onClose={() => setShowPaymentNotice(false)}
+          wireTransferId={createdWireId}
+          wireTransferAmount={fee.toString()}
+          wireTransferCurrency="USD"
+        />
+      )}
     </Dialog>
   );
 }
