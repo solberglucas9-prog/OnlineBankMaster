@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ export default function Accounts() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showManageModal, setShowManageModal] = useState(false);
+  const [, setLocation] = useLocation();
 
   const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -25,6 +27,25 @@ export default function Accounts() {
   const handleManage = (account: Account) => {
     setSelectedAccount(account);
     setShowManageModal(true);
+  };
+
+  const handleTransfer = () => {
+    setShowDetailsModal(false);
+    setShowManageModal(false);
+    setLocation('/transfers');
+  };
+
+  const handleStatements = () => {
+    setShowDetailsModal(false);
+    setShowManageModal(false);
+    setLocation('/statements');
+  };
+
+  const handleCards = () => {
+    setShowDetailsModal(false);
+    setShowManageModal(false);
+    // For now, show an alert since cards functionality isn't implemented yet
+    alert('Debit card management coming soon!');
   };
 
   const getAccountIcon = (type: string) => {
@@ -176,7 +197,10 @@ export default function Accounts() {
                     </div>
                     <div>
                       <span className="text-sm text-gray-500">Account Created:</span>
-                      <p className="font-medium">{new Date(selectedAccount.createdAt).toLocaleDateString()}</p>
+                      <p className="font-medium">
+                        {selectedAccount.createdAt && typeof selectedAccount.createdAt === 'string' ? 
+                          new Date(selectedAccount.createdAt).toLocaleDateString() : 'N/A'}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -185,15 +209,27 @@ export default function Accounts() {
               <div className="border-t pt-4">
                 <h3 className="font-semibold text-gray-900 mb-4">Quick Actions</h3>
                 <div className="grid grid-cols-3 gap-4">
-                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center space-x-2"
+                    onClick={handleTransfer}
+                  >
                     <DollarSign className="h-4 w-4" />
                     <span>Transfer</span>
                   </Button>
-                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center space-x-2"
+                    onClick={handleStatements}
+                  >
                     <Calendar className="h-4 w-4" />
                     <span>Statements</span>
                   </Button>
-                  <Button variant="outline" className="flex items-center justify-center space-x-2">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center space-x-2"
+                    onClick={handleCards}
+                  >
                     <CreditCard className="h-4 w-4" />
                     <span>Cards</span>
                   </Button>
@@ -219,19 +255,35 @@ export default function Accounts() {
               </div>
 
               <div className="space-y-3">
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={handleTransfer}
+                >
                   <DollarSign className="h-4 w-4 mr-2" />
                   Make a Transfer
                 </Button>
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={handleStatements}
+                >
                   <Calendar className="h-4 w-4 mr-2" />
                   View Statements
                 </Button>
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={handleCards}
+                >
                   <CreditCard className="h-4 w-4 mr-2" />
                   Request Debit Card
                 </Button>
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={() => alert('Account settings coming soon!')}
+                >
                   <Eye className="h-4 w-4 mr-2" />
                   Account Settings
                 </Button>
