@@ -983,8 +983,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Wire transfer not found" });
       }
       
+      // Get user information
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+      
       // Check if user owns this wire transfer or is admin
-      if (wireTransfer.userId !== req.session.userId && req.user.role !== "admin" && req.user.role !== "super_admin") {
+      if (wireTransfer.userId !== req.session.userId && user.role !== "admin" && user.role !== "super_admin") {
         return res.status(403).json({ message: "Access denied" });
       }
       
@@ -1040,7 +1046,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(notice);
     } catch (error) {
       console.error("Error creating payment notice:", error);
-      res.status(500).json({ message: "Internal server error" });
+      console.error("Request body:", req.body);
+      console.error("Wire transfer ID:", wireTransferId);
+      res.status(500).json({ 
+        message: "Internal server error",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
