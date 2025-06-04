@@ -22,6 +22,7 @@ export default function Admin() {
   const [selectedTab, setSelectedTab] = useState("users");
   const [editUserModalOpen, setEditUserModalOpen] = useState(false);
   const [editWireModalOpen, setEditWireModalOpen] = useState(false);
+  const [cardPermissionsModalOpen, setCardPermissionsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedWireTransfer, setSelectedWireTransfer] = useState<WireTransfer | null>(null);
   const [userFilter, setUserFilter] = useState("");
@@ -112,6 +113,29 @@ export default function Admin() {
       toast({
         title: "Error",
         description: error.message || "Failed to update wire transfer",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update card permissions mutation
+  const updateCardPermissionsMutation = useMutation({
+    mutationFn: async (data: { userId: number; permissions: any }) => {
+      return await apiRequest("PATCH", `/api/admin/users/${data.userId}/card-permissions`, data.permissions);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      setCardPermissionsModalOpen(false);
+      toast({
+        title: "Success",
+        description: "Card permissions updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update card permissions",
         variant: "destructive",
       });
     },
@@ -296,6 +320,7 @@ export default function Admin() {
                       <TableHead>Email</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Card Access</TableHead>
                       <TableHead>Last Login</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
@@ -313,17 +338,45 @@ export default function Admin() {
                         <TableCell>{getRoleBadge(user.role || 'user')}</TableCell>
                         <TableCell>{getStatusBadge(user.status || 'active')}</TableCell>
                         <TableCell>
+                          <div className="flex items-center space-x-2">
+                            {user.cardOrderingEnabled ? (
+                              <Badge variant="default" className="text-xs">
+                                <CreditCard className="h-3 w-3 mr-1" />
+                                Enabled
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">
+                                <Lock className="h-3 w-3 mr-1" />
+                                Disabled
+                              </Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
                           {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
                         </TableCell>
                         <TableCell>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openEditUser(user)}
-                          >
-                            <Edit className="h-4 w-4 mr-1" />
-                            Edit
-                          </Button>
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditUser(user)}
+                            >
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setCardPermissionsModalOpen(true);
+                              }}
+                            >
+                              <Settings className="h-4 w-4 mr-1" />
+                              Cards
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -695,6 +748,114 @@ export default function Admin() {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Card Permissions Management Modal */}
+      <Dialog open={cardPermissionsModalOpen} onOpenChange={setCardPermissionsModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Manage Card Permissions</DialogTitle>
+            <DialogDescription>
+              Control debit card functionalities for {selectedUser?.firstName} {selectedUser?.lastName}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedUser && (
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-3 rounded-lg border">
+                  <div className="space-y-0.5">
+                    <div className="font-medium">Card Ordering</div>
+                    <div className="text-sm text-gray-500">
+                      Allow user to order new debit cards
+                    </div>
+                  </div>
+                  <Switch
+                    checked={selectedUser.cardOrderingEnabled || false}
+                    onCheckedChange={(checked) => {
+                      updateCardPermissionsMutation.mutate({
+                        userId: selectedUser.id,
+                        permissions: { cardOrderingEnabled: checked }
+                      });
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-lg border">
+                  <div className="space-y-0.5">
+                    <div className="font-medium">Card Management</div>
+                    <div className="text-sm text-gray-500">
+                      Allow user to view and manage existing cards
+                    </div>
+                  </div>
+                  <Switch
+                    checked={selectedUser.cardManagementEnabled || false}
+                    onCheckedChange={(checked) => {
+                      updateCardPermissionsMutation.mutate({
+                        userId: selectedUser.id,
+                        permissions: { cardManagementEnabled: checked }
+                      });
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-lg border">
+                  <div className="space-y-0.5">
+                    <div className="font-medium">Lock/Unlock Controls</div>
+                    <div className="text-sm text-gray-500">
+                      Allow user to lock and unlock their cards
+                    </div>
+                  </div>
+                  <Switch
+                    checked={selectedUser.cardLockUnlockEnabled || false}
+                    onCheckedChange={(checked) => {
+                      updateCardPermissionsMutation.mutate({
+                        userId: selectedUser.id,
+                        permissions: { cardLockUnlockEnabled: checked }
+                      });
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-lg border">
+                  <div className="space-y-0.5">
+                    <div className="font-medium">Spending Limits</div>
+                    <div className="text-sm text-gray-500">
+                      Allow user to modify card spending limits
+                    </div>
+                  </div>
+                  <Switch
+                    checked={selectedUser.cardLimitsEnabled || false}
+                    onCheckedChange={(checked) => {
+                      updateCardPermissionsMutation.mutate({
+                        userId: selectedUser.id,
+                        permissions: { cardLimitsEnabled: checked }
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="flex items-center space-x-2 text-blue-700">
+                  <Shield className="h-5 w-5" />
+                  <div className="font-medium">Security Notice</div>
+                </div>
+                <p className="text-sm text-blue-600 mt-2">
+                  Changes to card permissions take effect immediately and will be logged for security purposes.
+                </p>
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setCardPermissionsModalOpen(false)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
