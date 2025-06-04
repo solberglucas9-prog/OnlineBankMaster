@@ -115,7 +115,11 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
     : null;
 
   const wireAmount = wireData ? parseFloat(wireData.amount) : 0;
-  const fee = 45.00;
+  const calculateFee = (amount: number) => {
+    if (amount <= 0) return 0;
+    return Math.ceil(amount / 500) * 45.00;
+  };
+  const fee = calculateFee(wireAmount);
   const totalAmount = wireAmount + fee;
 
   return (
@@ -169,15 +173,24 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
                     <FormField
                       control={form.control}
                       name="amount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Wire Amount</FormLabel>
-                          <FormControl>
-                            <Input placeholder="0.00" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const currentAmount = parseFloat(field.value || "0");
+                        const currentFee = currentAmount > 0 ? Math.ceil(currentAmount / 500) * 45.00 : 0;
+                        return (
+                          <FormItem>
+                            <FormLabel>Wire Amount</FormLabel>
+                            <FormControl>
+                              <Input placeholder="0.00" {...field} />
+                            </FormControl>
+                            {currentAmount > 0 && (
+                              <div className="text-sm text-gray-600 mt-1">
+                                Estimated fee: {formatCurrency(currentFee)} (${formatCurrency(45)} per $500 or fraction thereof)
+                              </div>
+                            )}
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
 
                     <FormField

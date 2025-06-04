@@ -90,7 +90,7 @@ export default function WireTransfers() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Transfer Fee:</span>
-                  <span className="font-medium">$25.00</span>
+                  <span className="font-medium">$25.00 per $500</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Requirements:</span>
@@ -129,7 +129,7 @@ export default function WireTransfers() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Transfer Fee:</span>
-                  <span className="font-medium">$45.00</span>
+                  <span className="font-medium">$45.00 per $500</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Requirements:</span>

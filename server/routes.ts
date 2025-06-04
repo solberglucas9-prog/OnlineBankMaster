@@ -374,9 +374,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const wireData = domesticWireSchema.parse(req.body);
       
-      // Calculate domestic wire fee
+      // Calculate domestic wire fee - $25 per $500 or fraction thereof
       const amount = parseFloat(wireData.amount);
-      const domesticFee = 25.00; // Standard domestic wire fee
+      const domesticFeeRate = 25.00; // $25 per $500
+      const feeIncrement = 500.00;
+      const domesticFee = Math.ceil(amount / feeIncrement) * domesticFeeRate;
       
       // Verify user has account and sufficient funds
       const account = await storage.getAccount(wireData.fromAccountId);
@@ -448,9 +450,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const wireData = internationalWireSchema.parse(req.body);
       
-      // Calculate international wire fee and exchange rate
+      // Calculate international wire fee - $45 per $500 or fraction thereof
       const amount = parseFloat(wireData.amount);
-      const internationalFee = 45.00; // Higher fee for international
+      const internationalFeeRate = 45.00; // $45 per $500
+      const feeIncrement = 500.00;
+      const internationalFee = Math.ceil(amount / feeIncrement) * internationalFeeRate;
       const exchangeRate = wireData.currency === "USD" ? 1.0 : await getExchangeRate("USD", wireData.currency);
       
       // Verify user has account and sufficient funds
