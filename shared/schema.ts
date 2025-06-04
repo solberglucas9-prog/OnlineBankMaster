@@ -63,6 +63,46 @@ export const billPayments = pgTable("bill_payments", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const wireTransfers = pgTable("wire_transfers", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  fromAccountId: integer("from_account_id").notNull().references(() => accounts.id),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+  
+  // Recipient information
+  recipientName: varchar("recipient_name", { length: 255 }).notNull(),
+  recipientAddress: text("recipient_address").notNull(),
+  recipientAccountNumber: varchar("recipient_account_number", { length: 50 }).notNull(),
+  
+  // Bank information
+  recipientBankName: varchar("recipient_bank_name", { length: 255 }).notNull(),
+  recipientBankAddress: text("recipient_bank_address").notNull(),
+  routingNumber: varchar("routing_number", { length: 20 }),
+  swiftCode: varchar("swift_code", { length: 11 }),
+  iban: varchar("iban", { length: 34 }),
+  
+  // Wire transfer details
+  wireType: varchar("wire_type", { length: 20 }).notNull(), // 'domestic', 'international'
+  purpose: varchar("purpose", { length: 100 }).notNull(),
+  reference: varchar("reference", { length: 100 }),
+  instructions: text("instructions"),
+  
+  // Fees and processing
+  wireAmount: decimal("wire_amount", { precision: 15, scale: 2 }).notNull(),
+  fee: decimal("fee", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  exchangeRate: decimal("exchange_rate", { precision: 10, scale: 6 }),
+  
+  // Status and tracking
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  confirmationNumber: varchar("confirmation_number", { length: 50 }),
+  processedAt: timestamp("processed_at"),
+  estimatedArrival: timestamp("estimated_arrival"),
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),
   userId: integer("user_id").references(() => users.id).notNull(),
@@ -74,6 +114,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
   payees: many(payees),
   billPayments: many(billPayments),
+  wireTransfers: many(wireTransfers),
   sessions: many(sessions),
 }));
 
@@ -82,6 +123,7 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
   outgoingTransactions: many(transactions, { relationName: "fromAccount" }),
   incomingTransactions: many(transactions, { relationName: "toAccount" }),
   billPayments: many(billPayments),
+  wireTransfers: many(wireTransfers),
 }));
 
 export const transactionsRelations = relations(transactions, ({ one }) => ({
@@ -98,6 +140,11 @@ export const billPaymentsRelations = relations(billPayments, ({ one }) => ({
   user: one(users, { fields: [billPayments.userId], references: [users.id] }),
   payee: one(payees, { fields: [billPayments.payeeId], references: [payees.id] }),
   fromAccount: one(accounts, { fields: [billPayments.fromAccountId], references: [accounts.id] }),
+}));
+
+export const wireTransfersRelations = relations(wireTransfers, ({ one }) => ({
+  user: one(users, { fields: [wireTransfers.userId], references: [users.id] }),
+  fromAccount: one(accounts, { fields: [wireTransfers.fromAccountId], references: [accounts.id] }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -130,6 +177,14 @@ export const insertPayeeSchema = createInsertSchema(payees).omit({
 export const insertBillPaymentSchema = createInsertSchema(billPayments).omit({
   id: true,
   createdAt: true,
+});
+
+export const insertWireTransferSchema = createInsertSchema(wireTransfers).omit({
+  id: true,
+  confirmationNumber: true,
+  processedAt: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertSessionSchema = createInsertSchema(sessions);
@@ -175,6 +230,37 @@ export const passwordUpdateSchema = z.object({
   path: ["confirmPassword"],
 });
 
+// Wire Transfer Schemas
+export const domesticWireSchema = z.object({
+  fromAccountId: z.number(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  recipientName: z.string().min(1, "Recipient name is required"),
+  recipientAddress: z.string().min(1, "Recipient address is required"),
+  recipientAccountNumber: z.string().min(1, "Account number is required"),
+  recipientBankName: z.string().min(1, "Bank name is required"),
+  recipientBankAddress: z.string().min(1, "Bank address is required"),
+  routingNumber: z.string().min(9, "Valid routing number required").max(9),
+  purpose: z.string().min(1, "Purpose is required"),
+  reference: z.string().optional(),
+  instructions: z.string().optional(),
+});
+
+export const internationalWireSchema = z.object({
+  fromAccountId: z.number(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  currency: z.string().length(3, "Valid currency code required"),
+  recipientName: z.string().min(1, "Recipient name is required"),
+  recipientAddress: z.string().min(1, "Recipient address is required"),
+  recipientAccountNumber: z.string().min(1, "Account number is required"),
+  recipientBankName: z.string().min(1, "Bank name is required"),
+  recipientBankAddress: z.string().min(1, "Bank address is required"),
+  swiftCode: z.string().min(8, "Valid SWIFT code required").max(11),
+  iban: z.string().optional(),
+  purpose: z.string().min(1, "Purpose is required"),
+  reference: z.string().optional(),
+  instructions: z.string().optional(),
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -186,9 +272,13 @@ export type InsertPayee = z.infer<typeof insertPayeeSchema>;
 export type Payee = typeof payees.$inferSelect;
 export type InsertBillPayment = z.infer<typeof insertBillPaymentSchema>;
 export type BillPayment = typeof billPayments.$inferSelect;
+export type InsertWireTransfer = z.infer<typeof insertWireTransferSchema>;
+export type WireTransfer = typeof wireTransfers.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type LoginData = z.infer<typeof loginSchema>;
 export type TransferData = z.infer<typeof transferSchema>;
 export type BillPaymentData = z.infer<typeof billPaymentSchema>;
 export type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
 export type PasswordUpdateData = z.infer<typeof passwordUpdateSchema>;
+export type DomesticWireData = z.infer<typeof domesticWireSchema>;
+export type InternationalWireData = z.infer<typeof internationalWireSchema>;
