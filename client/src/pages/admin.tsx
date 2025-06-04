@@ -15,7 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency, formatDate } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { adminUserUpdateSchema, adminWireTransferUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
+import { adminUserUpdateSchema, adminWireTransferUpdateSchema, systemSettingUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type SystemSettingUpdateData, type SystemSetting, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
 import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter, Lock, Unlock, Settings } from "lucide-react";
 
 export default function Admin() {

@@ -1159,6 +1159,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin system settings management
+  app.get("/api/admin/settings", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const category = req.query.category as string;
+      const settings = await storage.getSystemSettings(category);
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching system settings:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/admin/settings/:key", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const key = req.params.key;
+      const setting = await storage.getSystemSetting(key);
+      
+      if (!setting) {
+        return res.status(404).json({ message: "Setting not found" });
+      }
+      
+      res.json(setting);
+    } catch (error) {
+      console.error("Error fetching system setting:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/admin/settings/:key", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const key = req.params.key;
+      const { settingValue } = req.body;
+      
+      const oldSetting = await storage.getSystemSetting(key);
+      if (!oldSetting) {
+        return res.status(404).json({ message: "Setting not found" });
+      }
+      
+      const setting = await storage.updateSystemSetting(key, settingValue, req.session.userId);
+      
+      await storage.createAdminLog({
+        adminUserId: req.session.userId,
+        action: "update_system_setting",
+        entityType: "system_setting",
+        oldValues: JSON.stringify({ key, value: oldSetting.settingValue }),
+        newValues: JSON.stringify({ key, value: settingValue }),
+      });
+      
+      res.json(setting);
+    } catch (error) {
+      console.error("Error updating system setting:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/admin/settings", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const settingData = req.body;
+      
+      const setting = await storage.createSystemSetting({
+        ...settingData,
+        updatedBy: req.session.userId
+      });
+      
+      await storage.createAdminLog({
+        adminUserId: req.session.userId,
+        action: "create_system_setting",
+        entityType: "system_setting",
+        newValues: JSON.stringify(settingData),
+      });
+      
+      res.status(201).json(setting);
+    } catch (error) {
+      console.error("Error creating system setting:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

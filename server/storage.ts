@@ -9,6 +9,7 @@ import {
   cryptoTransactions,
   adminLogs,
   thirdPartyPaymentNotices,
+  systemSettings,
   type User, 
   type InsertUser,
   type Account,
@@ -29,6 +30,8 @@ import {
   type InsertAdminLog,
   type ThirdPartyPaymentNotice,
   type InsertThirdPartyPaymentNotice,
+  type SystemSetting,
+  type InsertSystemSetting,
   type ProfileUpdateData
 } from "@shared/schema";
 import { db } from "./db";
@@ -108,6 +111,12 @@ export interface IStorage {
   updatePaymentNoticeStatus(id: number, status: string, adminNotes?: string, approvedBy?: number): Promise<ThirdPartyPaymentNotice>;
   getNoticeTemplates(): Promise<ThirdPartyPaymentNotice[]>;
   createNoticeTemplate(insertTemplate: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice>;
+
+  // System settings methods
+  getSystemSettings(category?: string): Promise<SystemSetting[]>;
+  getSystemSetting(key: string): Promise<SystemSetting | undefined>;
+  updateSystemSetting(key: string, value: string, updatedBy: number): Promise<SystemSetting>;
+  createSystemSetting(insertSetting: InsertSystemSetting): Promise<SystemSetting>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -665,6 +674,46 @@ export class DatabaseStorage implements IStorage {
       .values({ ...insertTemplate, isTemplate: true })
       .returning();
     return template;
+  }
+
+  // System settings methods
+  async getSystemSettings(category?: string): Promise<SystemSetting[]> {
+    let query = db.select().from(systemSettings);
+    
+    if (category) {
+      query = query.where(eq(systemSettings.category, category));
+    }
+    
+    return await query.orderBy(systemSettings.category, systemSettings.settingKey);
+  }
+
+  async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
+    const [setting] = await db
+      .select()
+      .from(systemSettings)
+      .where(eq(systemSettings.settingKey, key));
+    return setting || undefined;
+  }
+
+  async updateSystemSetting(key: string, value: string, updatedBy: number): Promise<SystemSetting> {
+    const [setting] = await db
+      .update(systemSettings)
+      .set({ 
+        settingValue: value, 
+        updatedBy,
+        updatedAt: new Date()
+      })
+      .where(eq(systemSettings.settingKey, key))
+      .returning();
+    return setting;
+  }
+
+  async createSystemSetting(insertSetting: InsertSystemSetting): Promise<SystemSetting> {
+    const [setting] = await db
+      .insert(systemSettings)
+      .values(insertSetting)
+      .returning();
+    return setting;
   }
 }
 
