@@ -352,6 +352,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Wire Transfers Routes
+  app.get("/api/wire-transfers", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    try {
+      const wireTransfers = await storage.getUserWireTransfers(req.session.userId);
+      res.json(wireTransfers);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get wire transfers" });
+    }
+  });
+
+  app.post("/api/wire-transfers/domestic", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    try {
+      const wireData = domesticWireSchema.parse(req.body);
+      
+      // Calculate domestic wire fee
+      const amount = parseFloat(wireData.amount);
+      const domesticFee = 25.00; // Standard domestic wire fee
+      
+      // Verify user has account and sufficient funds
+      const account = await storage.getAccount(wireData.fromAccountId);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+
+      const currentBalance = parseFloat(account.balance);
+      if (currentBalance < amount + domesticFee) {
+        return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+      }
+
+      // Create wire transfer record
+      const wireTransfer = await storage.createWireTransfer({
+        userId: req.session.userId,
+        fromAccountId: wireData.fromAccountId,
+        amount: wireData.amount,
+        currency: "USD",
+        recipientName: wireData.recipientName,
+        recipientAddress: wireData.recipientAddress,
+        recipientAccountNumber: wireData.recipientAccountNumber,
+        recipientBankName: wireData.recipientBankName,
+        recipientBankAddress: wireData.recipientBankAddress,
+        routingNumber: wireData.routingNumber,
+        wireType: "domestic",
+        purpose: wireData.purpose,
+        reference: wireData.reference,
+        instructions: wireData.instructions,
+        wireAmount: wireData.amount,
+        fee: domesticFee.toString(),
+        status: "pending",
+        estimatedArrival: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day
+      });
+
+      // Deduct amount and fee from account
+      const newBalance = currentBalance - amount - domesticFee;
+      await storage.updateAccountBalance(wireData.fromAccountId, newBalance.toString());
+
+      // Create transaction record
+      await storage.createTransaction({
+        fromAccountId: wireData.fromAccountId,
+        amount: (amount + domesticFee).toString(),
+        type: "wire_transfer",
+        description: `Domestic wire transfer to ${wireData.recipientName}`,
+        status: "completed",
+        reference: `WIRE-${wireTransfer.id}`,
+      });
+
+      // Simulate processing - in real app this would be async
+      setTimeout(async () => {
+        await storage.updateWireTransferStatus(
+          wireTransfer.id, 
+          "completed", 
+          `DW${Date.now().toString().slice(-8)}`
+        );
+      }, 5000);
+
+      res.json(wireTransfer);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to process domestic wire transfer" });
+    }
+  });
+
+  app.post("/api/wire-transfers/international", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    try {
+      const wireData = internationalWireSchema.parse(req.body);
+      
+      // Calculate international wire fee and exchange rate
+      const amount = parseFloat(wireData.amount);
+      const internationalFee = 45.00; // Higher fee for international
+      const exchangeRate = wireData.currency === "USD" ? 1.0 : await getExchangeRate("USD", wireData.currency);
+      
+      // Verify user has account and sufficient funds
+      const account = await storage.getAccount(wireData.fromAccountId);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+
+      const currentBalance = parseFloat(account.balance);
+      if (currentBalance < amount + internationalFee) {
+        return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+      }
+
+      // Create wire transfer record
+      const wireTransfer = await storage.createWireTransfer({
+        userId: req.session.userId,
+        fromAccountId: wireData.fromAccountId,
+        amount: wireData.amount,
+        currency: wireData.currency,
+        recipientName: wireData.recipientName,
+        recipientAddress: wireData.recipientAddress,
+        recipientAccountNumber: wireData.recipientAccountNumber,
+        recipientBankName: wireData.recipientBankName,
+        recipientBankAddress: wireData.recipientBankAddress,
+        swiftCode: wireData.swiftCode,
+        iban: wireData.iban,
+        wireType: "international",
+        purpose: wireData.purpose,
+        reference: wireData.reference,
+        instructions: wireData.instructions,
+        wireAmount: (amount * exchangeRate).toString(),
+        fee: internationalFee.toString(),
+        exchangeRate: exchangeRate.toString(),
+        status: "pending",
+        estimatedArrival: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days
+      });
+
+      // Deduct amount and fee from account
+      const newBalance = currentBalance - amount - internationalFee;
+      await storage.updateAccountBalance(wireData.fromAccountId, newBalance.toString());
+
+      // Create transaction record
+      await storage.createTransaction({
+        fromAccountId: wireData.fromAccountId,
+        amount: (amount + internationalFee).toString(),
+        type: "wire_transfer",
+        description: `International wire transfer to ${wireData.recipientName} (${wireData.currency})`,
+        status: "completed",
+        reference: `WIRE-${wireTransfer.id}`,
+      });
+
+      // Simulate processing - in real app this would be async
+      setTimeout(async () => {
+        await storage.updateWireTransferStatus(
+          wireTransfer.id, 
+          "completed", 
+          `IW${Date.now().toString().slice(-8)}`
+        );
+      }, 10000);
+
+      res.json(wireTransfer);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Failed to process international wire transfer" });
+    }
+  });
+
+  app.get("/api/wire-transfers/:id", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    try {
+      const wireTransfer = await storage.getWireTransfer(parseInt(req.params.id));
+      if (!wireTransfer || wireTransfer.userId !== req.session.userId) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+
+      res.json(wireTransfer);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get wire transfer" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Helper function for exchange rates - in production, use a real API
+async function getExchangeRate(from: string, to: string): Promise<number> {
+  // Mock exchange rates for demo - in production, integrate with a real exchange rate API
+  const rates: { [key: string]: number } = {
+    "USD-EUR": 0.85,
+    "USD-GBP": 0.75,
+    "USD-CAD": 1.25,
+    "USD-JPY": 110.0,
+    "USD-AUD": 1.35,
+    "USD-CHF": 0.92,
+  };
+  
+  return rates[`${from}-${to}`] || 1.0;
 }
