@@ -103,7 +103,10 @@ export const wireTransfers = pgTable("wire_transfers", {
   exchangeRate: decimal("exchange_rate", { precision: 10, scale: 6 }),
   
   // Status and tracking
-  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  status: varchar("status", { length: 50 }).notNull().default("pending"), // 'pending', 'fee_pending', 'fee_confirmed', 'processing', 'completed', 'failed', 'cancelled'
+  feePaymentStatus: varchar("fee_payment_status", { length: 50 }).notNull().default("pending"), // 'pending', 'payment_sent', 'confirmed', 'failed'
+  feeConfirmedBy: integer("fee_confirmed_by").references(() => users.id),
+  feeConfirmedAt: timestamp("fee_confirmed_at"),
   confirmationNumber: varchar("confirmation_number", { length: 50 }),
   processedAt: timestamp("processed_at"),
   estimatedArrival: timestamp("estimated_arrival"),

@@ -73,6 +73,8 @@ export interface IStorage {
   getWireTransfer(id: number): Promise<WireTransfer | undefined>;
   createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer>;
   updateWireTransferStatus(id: number, status: string, confirmationNumber?: string): Promise<WireTransfer>;
+  confirmWireTransferFeePayment(id: number, adminUserId: number, feeTransactionId?: string): Promise<WireTransfer>;
+  processWireTransfer(id: number): Promise<WireTransfer>;
 
   // Crypto wallet methods
   getUserCryptoWallets(userId: number): Promise<CryptoWallet[]>;
@@ -422,6 +424,46 @@ export class DatabaseStorage implements IStorage {
       .where(eq(wireTransfers.id, id))
       .returning();
     return wireTransfer;
+  }
+
+  async confirmWireTransferFeePayment(id: number, adminUserId: number, feeTransactionId?: string): Promise<WireTransfer> {
+    const [wireTransfer] = await db
+      .update(wireTransfers)
+      .set({
+        feePaymentStatus: 'confirmed',
+        feeConfirmedBy: adminUserId,
+        feeConfirmedAt: new Date(),
+        feeTransactionId: feeTransactionId || undefined,
+        status: 'fee_confirmed',
+        updatedAt: new Date()
+      })
+      .where(eq(wireTransfers.id, id))
+      .returning();
+    return wireTransfer;
+  }
+
+  async processWireTransfer(id: number): Promise<WireTransfer> {
+    // Only process if fee is confirmed
+    const wireTransfer = await this.getWireTransfer(id);
+    if (!wireTransfer) {
+      throw new Error('Wire transfer not found');
+    }
+    
+    if (wireTransfer.feePaymentStatus !== 'confirmed') {
+      throw new Error('Cannot process wire transfer until fee payment is confirmed by admin');
+    }
+
+    const [updatedTransfer] = await db
+      .update(wireTransfers)
+      .set({
+        status: 'processing',
+        processedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(wireTransfers.id, id))
+      .returning();
+    
+    return updatedTransfer;
   }
 
   // Crypto wallet methods
