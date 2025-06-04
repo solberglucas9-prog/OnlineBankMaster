@@ -1028,7 +1028,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           action: "create_payment_notice",
           entityType: "wire_transfer",
           entityId: wireTransferId,
-          description: `Created third-party payment notice for wire transfer #${wireTransferId}`,
         });
       }
       
@@ -1086,7 +1085,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         action: "update_payment_notice",
         entityType: "payment_notice",
         entityId: noticeId,
-        details: `Updated payment notice status to ${validatedData.status}`,
       });
       
       res.json(notice);

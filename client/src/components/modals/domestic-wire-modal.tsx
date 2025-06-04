@@ -15,7 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { domesticWireSchema, type DomesticWireData, type Account } from "@shared/schema";
 import { formatCurrency } from "@/lib/auth";
-import { MapPin, DollarSign, AlertTriangle, CheckCircle } from "lucide-react";
+import { MapPin, DollarSign, AlertTriangle, CheckCircle, FileText } from "lucide-react";
+import { PaymentNoticeModal } from "./payment-notice-modal";
 
 interface DomesticWireModalProps {
   open: boolean;
@@ -25,6 +26,8 @@ interface DomesticWireModalProps {
 export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps) {
   const [step, setStep] = useState<"form" | "review" | "success">("form");
   const [wireData, setWireData] = useState<DomesticWireData | null>(null);
+  const [createdWireId, setCreatedWireId] = useState<number | null>(null);
+  const [showPaymentNotice, setShowPaymentNotice] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -52,13 +55,13 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
 
   const domesticWireMutation = useMutation({
     mutationFn: async (data: DomesticWireData) => {
-      const response = await apiRequest("POST", "/api/wire-transfers/domestic", data);
-      return response.json();
+      return await apiRequest("/api/wire-transfers/domestic", "POST", data);
     },
-    onSuccess: () => {
+    onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/wire-transfers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      setCreatedWireId(response.id);
       setStep("success");
       toast({
         title: "Wire Transfer Initiated",
@@ -532,6 +535,26 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
                 The transfer will be processed within 1 business day. You will receive a confirmation number once processing is complete.
               </p>
             </div>
+            
+            {wireData?.feePaymentMethod === "third_party" && createdWireId && (
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="flex items-center justify-center mb-3">
+                  <FileText className="h-5 w-5 text-blue-600 mr-2" />
+                  <h4 className="font-medium text-blue-900">Third-Party Fee Payment</h4>
+                </div>
+                <p className="text-sm text-blue-800 mb-3">
+                  Generate a written notice for the third party to pay the wire transfer fee.
+                </p>
+                <Button 
+                  onClick={() => setShowPaymentNotice(true)}
+                  variant="outline"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                >
+                  Generate Payment Notice
+                </Button>
+              </div>
+            )}
+            
             <Button onClick={handleClose} className="w-full">
               Close
             </Button>
