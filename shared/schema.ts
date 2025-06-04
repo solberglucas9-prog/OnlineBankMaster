@@ -161,6 +161,29 @@ export const adminLogs = pgTable("admin_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const thirdPartyPaymentNotices = pgTable("third_party_payment_notices", {
+  id: serial("id").primaryKey(),
+  wireTransferId: integer("wire_transfer_id").references(() => wireTransfers.id).notNull(),
+  payerName: varchar("payer_name", { length: 100 }).notNull(),
+  payerCompany: varchar("payer_company", { length: 100 }),
+  payerEmail: varchar("payer_email", { length: 100 }),
+  payerPhone: varchar("payer_phone", { length: 20 }),
+  payerAddress: text("payer_address"),
+  paymentMethod: varchar("payment_method", { length: 50 }).notNull(), // 'credit_card', 'bank_transfer', 'check', etc.
+  paymentReference: varchar("payment_reference", { length: 100 }),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'approved', 'paid', 'cancelled'
+  adminNotes: text("admin_notes"),
+  noticeText: text("notice_text").notNull(),
+  isTemplate: boolean("is_template").default(false),
+  createdBy: integer("created_by").references(() => users.id),
+  approvedBy: integer("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
@@ -224,6 +247,12 @@ export const adminLogsRelations = relations(adminLogs, ({ one }) => ({
   targetUser: one(users, { fields: [adminLogs.targetUserId], references: [users.id], relationName: "targetUser" }),
 }));
 
+export const thirdPartyPaymentNoticesRelations = relations(thirdPartyPaymentNotices, ({ one }) => ({
+  wireTransfer: one(wireTransfers, { fields: [thirdPartyPaymentNotices.wireTransferId], references: [wireTransfers.id] }),
+  createdByUser: one(users, { fields: [thirdPartyPaymentNotices.createdBy], references: [users.id], relationName: "createdBy" }),
+  approvedByUser: one(users, { fields: [thirdPartyPaymentNotices.approvedBy], references: [users.id], relationName: "approvedBy" }),
+}));
+
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -276,6 +305,12 @@ export const insertCryptoTransactionSchema = createInsertSchema(cryptoTransactio
 export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
   id: true,
   createdAt: true,
+});
+
+export const insertThirdPartyPaymentNoticeSchema = createInsertSchema(thirdPartyPaymentNotices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Login Schema
@@ -397,6 +432,35 @@ export const adminWireTransferUpdateSchema = z.object({
   notes: z.string().optional(),
 });
 
+// Third-party payment notice schemas
+export const thirdPartyPaymentNoticeSchema = z.object({
+  wireTransferId: z.number(),
+  payerName: z.string().min(1, "Payer name is required"),
+  payerCompany: z.string().optional(),
+  payerEmail: z.string().email("Invalid email address").optional(),
+  payerPhone: z.string().optional(),
+  payerAddress: z.string().optional(),
+  paymentMethod: z.enum(["credit_card", "bank_transfer", "check", "wire", "other"]),
+  paymentReference: z.string().optional(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  currency: z.string().length(3, "Valid currency code required").default("USD"),
+  noticeText: z.string().min(1, "Notice text is required"),
+  adminNotes: z.string().optional(),
+});
+
+export const adminNoticeUpdateSchema = z.object({
+  noticeId: z.number(),
+  status: z.enum(["pending", "approved", "paid", "cancelled"]),
+  adminNotes: z.string().optional(),
+  noticeText: z.string().optional(),
+});
+
+export const noticeTemplateSchema = z.object({
+  templateName: z.string().min(1, "Template name is required"),
+  noticeText: z.string().min(1, "Notice text is required"),
+  paymentMethod: z.enum(["credit_card", "bank_transfer", "check", "wire", "other"]),
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -433,3 +497,10 @@ export type AdminLog = typeof adminLogs.$inferSelect;
 export type AdminUserUpdateData = z.infer<typeof adminUserUpdateSchema>;
 export type AdminTransactionUpdateData = z.infer<typeof adminTransactionUpdateSchema>;
 export type AdminWireTransferUpdateData = z.infer<typeof adminWireTransferUpdateSchema>;
+
+// Third-party payment notice types
+export type InsertThirdPartyPaymentNotice = z.infer<typeof insertThirdPartyPaymentNoticeSchema>;
+export type ThirdPartyPaymentNotice = typeof thirdPartyPaymentNotices.$inferSelect;
+export type ThirdPartyPaymentNoticeData = z.infer<typeof thirdPartyPaymentNoticeSchema>;
+export type AdminNoticeUpdateData = z.infer<typeof adminNoticeUpdateSchema>;
+export type NoticeTemplateData = z.infer<typeof noticeTemplateSchema>;

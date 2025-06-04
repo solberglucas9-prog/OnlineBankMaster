@@ -8,6 +8,7 @@ import {
   cryptoWallets,
   cryptoTransactions,
   adminLogs,
+  thirdPartyPaymentNotices,
   type User, 
   type InsertUser,
   type Account,
@@ -26,6 +27,8 @@ import {
   type InsertCryptoTransaction,
   type AdminLog,
   type InsertAdminLog,
+  type ThirdPartyPaymentNotice,
+  type InsertThirdPartyPaymentNotice,
   type ProfileUpdateData
 } from "@shared/schema";
 import { db } from "./db";
@@ -90,6 +93,15 @@ export interface IStorage {
   getAllCryptoTransactions(limit?: number, offset?: number): Promise<CryptoTransaction[]>;
   createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog>;
   getAdminLogs(limit?: number, offset?: number): Promise<AdminLog[]>;
+
+  // Third-party payment notice methods
+  getWireTransferNotices(wireTransferId: number): Promise<ThirdPartyPaymentNotice[]>;
+  getAllPaymentNotices(limit?: number, offset?: number): Promise<ThirdPartyPaymentNotice[]>;
+  getPaymentNotice(id: number): Promise<ThirdPartyPaymentNotice | undefined>;
+  createPaymentNotice(insertNotice: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice>;
+  updatePaymentNoticeStatus(id: number, status: string, adminNotes?: string, approvedBy?: number): Promise<ThirdPartyPaymentNotice>;
+  getNoticeTemplates(): Promise<ThirdPartyPaymentNotice[]>;
+  createNoticeTemplate(insertTemplate: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice>;
 }
 
 export class DatabaseStorage implements IStorage {
