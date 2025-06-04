@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   phone: varchar("phone", { length: 20 }),
   address: text("address"),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  role: varchar("role", { length: 20 }).default("user").notNull(),
+  status: varchar("status", { length: 20 }).default("active").notNull(),
   lastLogin: timestamp("last_login"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -112,6 +114,53 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+export const cryptoWallets = pgTable("crypto_wallets", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  walletAddress: varchar("wallet_address", { length: 100 }).notNull().unique(),
+  cryptocurrency: varchar("cryptocurrency", { length: 20 }).notNull(), // 'BTC', 'ETH', 'USDT', etc.
+  balance: decimal("balance", { precision: 20, scale: 8 }).notNull().default("0.00000000"),
+  privateKey: text("private_key"), // Encrypted in production
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const cryptoTransactions = pgTable("crypto_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  walletId: integer("wallet_id").references(() => cryptoWallets.id),
+  bankAccountId: integer("bank_account_id").references(() => accounts.id),
+  transactionHash: varchar("transaction_hash", { length: 100 }),
+  transactionType: varchar("transaction_type", { length: 20 }).notNull(), // 'deposit', 'withdrawal'
+  cryptocurrency: varchar("cryptocurrency", { length: 20 }).notNull(),
+  cryptoAmount: decimal("crypto_amount", { precision: 20, scale: 8 }).notNull(),
+  usdAmount: decimal("usd_amount", { precision: 15, scale: 2 }).notNull(),
+  exchangeRate: decimal("exchange_rate", { precision: 20, scale: 8 }).notNull(),
+  fromAddress: varchar("from_address", { length: 100 }),
+  toAddress: varchar("to_address", { length: 100 }),
+  networkFee: decimal("network_fee", { precision: 20, scale: 8 }).default("0.00000000"),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'confirmed', 'failed'
+  confirmations: integer("confirmations").default(0),
+  blockNumber: varchar("block_number", { length: 50 }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const adminLogs = pgTable("admin_logs", {
+  id: serial("id").primaryKey(),
+  adminUserId: integer("admin_user_id").references(() => users.id).notNull(),
+  targetUserId: integer("target_user_id").references(() => users.id),
+  action: varchar("action", { length: 50 }).notNull(), // 'user_created', 'user_updated', 'payment_modified', etc.
+  entityType: varchar("entity_type", { length: 30 }).notNull(), // 'user', 'transaction', 'wire_transfer', etc.
+  entityId: integer("entity_id"),
+  oldValues: text("old_values"), // JSON string of previous values
+  newValues: text("new_values"), // JSON string of new values
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
@@ -119,6 +168,10 @@ export const usersRelations = relations(users, ({ many }) => ({
   billPayments: many(billPayments),
   wireTransfers: many(wireTransfers),
   sessions: many(sessions),
+  cryptoWallets: many(cryptoWallets),
+  cryptoTransactions: many(cryptoTransactions),
+  adminLogs: many(adminLogs, { relationName: "adminUser" }),
+  targetedLogs: many(adminLogs, { relationName: "targetUser" }),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -127,6 +180,7 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
   incomingTransactions: many(transactions, { relationName: "toAccount" }),
   billPayments: many(billPayments),
   wireTransfers: many(wireTransfers),
+  cryptoTransactions: many(cryptoTransactions),
 }));
 
 export const transactionsRelations = relations(transactions, ({ one }) => ({
@@ -152,6 +206,22 @@ export const wireTransfersRelations = relations(wireTransfers, ({ one }) => ({
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+
+export const cryptoWalletsRelations = relations(cryptoWallets, ({ one, many }) => ({
+  user: one(users, { fields: [cryptoWallets.userId], references: [users.id] }),
+  transactions: many(cryptoTransactions),
+}));
+
+export const cryptoTransactionsRelations = relations(cryptoTransactions, ({ one }) => ({
+  user: one(users, { fields: [cryptoTransactions.userId], references: [users.id] }),
+  wallet: one(cryptoWallets, { fields: [cryptoTransactions.walletId], references: [cryptoWallets.id] }),
+  bankAccount: one(accounts, { fields: [cryptoTransactions.bankAccountId], references: [accounts.id] }),
+}));
+
+export const adminLogsRelations = relations(adminLogs, ({ one }) => ({
+  adminUser: one(users, { fields: [adminLogs.adminUserId], references: [users.id], relationName: "adminUser" }),
+  targetUser: one(users, { fields: [adminLogs.targetUserId], references: [users.id], relationName: "targetUser" }),
 }));
 
 // Insert Schemas
