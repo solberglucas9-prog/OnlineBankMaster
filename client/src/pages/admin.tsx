@@ -23,8 +23,10 @@ export default function Admin() {
   const [editUserModalOpen, setEditUserModalOpen] = useState(false);
   const [editWireModalOpen, setEditWireModalOpen] = useState(false);
   const [cardPermissionsModalOpen, setCardPermissionsModalOpen] = useState(false);
+  const [editSettingModalOpen, setEditSettingModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedWireTransfer, setSelectedWireTransfer] = useState<WireTransfer | null>(null);
+  const [selectedSetting, setSelectedSetting] = useState<SystemSetting | null>(null);
   const [userFilter, setUserFilter] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -50,6 +52,11 @@ export default function Admin() {
     queryKey: ["/api/admin/logs"],
   });
 
+  const { data: systemSettings, isLoading: settingsLoading } = useQuery<SystemSetting[]>({
+    queryKey: ["/api/admin/settings"],
+    select: (data) => data?.filter(setting => setting.category === 'fees') || [],
+  });
+
   const userForm = useForm<AdminUserUpdateData>({
     resolver: zodResolver(adminUserUpdateSchema),
     defaultValues: {
@@ -69,6 +76,15 @@ export default function Admin() {
       status: "pending",
       confirmationNumber: "",
       notes: "",
+    },
+  });
+
+  const settingForm = useForm<SystemSettingUpdateData>({
+    resolver: zodResolver(systemSettingUpdateSchema),
+    defaultValues: {
+      settingKey: "",
+      settingValue: "",
+      description: "",
     },
   });
 
@@ -141,6 +157,29 @@ export default function Admin() {
     },
   });
 
+  // Update system setting mutation
+  const updateSettingMutation = useMutation({
+    mutationFn: async (data: { key: string; value: string }) => {
+      return await apiRequest("PATCH", `/api/admin/settings/${data.key}`, { settingValue: data.value });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      setEditSettingModalOpen(false);
+      toast({
+        title: "Success",
+        description: "Setting updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update setting",
+        variant: "destructive",
+      });
+    },
+  });
+
   const openEditUser = (user: User) => {
     setSelectedUser(user);
     userForm.reset({
@@ -173,6 +212,25 @@ export default function Admin() {
 
   const onWireTransferSubmit = (data: AdminWireTransferUpdateData) => {
     updateWireTransferMutation.mutate(data);
+  };
+
+  const openEditSetting = (setting: SystemSetting) => {
+    setSelectedSetting(setting);
+    settingForm.reset({
+      settingKey: setting.settingKey,
+      settingValue: setting.settingValue,
+      description: setting.description || "",
+    });
+    setEditSettingModalOpen(true);
+  };
+
+  const onSettingSubmit = (data: SystemSettingUpdateData) => {
+    if (selectedSetting) {
+      updateSettingMutation.mutate({
+        key: selectedSetting.settingKey,
+        value: data.settingValue,
+      });
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -287,6 +345,7 @@ export default function Admin() {
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="wire-transfers">Wire Transfers</TabsTrigger>
           <TabsTrigger value="crypto">Crypto Transactions</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="logs">Admin Logs</TabsTrigger>
         </TabsList>
 
@@ -541,6 +600,73 @@ export default function Admin() {
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>System Settings</CardTitle>
+              <CardDescription>Manage system-wide settings including fees and limits</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {settingsLoading ? (
+                <div className="text-center py-8">Loading settings...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Setting</TableHead>
+                      <TableHead>Current Value</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {systemSettings?.map((setting) => (
+                      <TableRow key={setting.id}>
+                        <TableCell>
+                          <div className="font-medium">{setting.settingKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            {setting.settingType === 'decimal' && (
+                              <span className="font-semibold text-green-600">
+                                ${parseFloat(setting.settingValue).toFixed(2)}
+                              </span>
+                            )}
+                            {setting.settingType !== 'decimal' && (
+                              <span className="font-semibold">{setting.settingValue}</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="capitalize">
+                            {setting.settingType}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-xs">
+                          <div className="text-sm text-gray-600">{setting.description || 'No description'}</div>
+                        </TableCell>
+                        <TableCell>
+                          {setting.isEditable && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditSetting(setting)}
+                            >
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
