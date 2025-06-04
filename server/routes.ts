@@ -15,6 +15,8 @@ import {
   adminUserUpdateSchema,
   adminTransactionUpdateSchema,
   adminWireTransferUpdateSchema,
+  thirdPartyPaymentNoticeSchema,
+  adminNoticeUpdateSchema,
   insertUserSchema,
   insertPayeeSchema 
 } from "@shared/schema";
@@ -968,6 +970,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get admin logs error:", error);
       res.status(500).json({ message: "Failed to get admin logs" });
+    }
+  });
+
+  // Wire transfer notice routes
+  app.get("/api/wire-transfers/:id/notices", requireAuth, async (req: any, res) => {
+    try {
+      const wireTransferId = parseInt(req.params.id);
+      const wireTransfer = await storage.getWireTransfer(wireTransferId);
+      
+      if (!wireTransfer) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+      
+      // Check if user owns this wire transfer or is admin
+      if (wireTransfer.userId !== req.session.userId && req.user.role !== "admin" && req.user.role !== "super_admin") {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const notices = await storage.getWireTransferNotices(wireTransferId);
+      res.json(notices);
+    } catch (error) {
+      console.error("Error fetching wire transfer notices:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/wire-transfers/:id/notices", requireAuth, async (req: any, res) => {
+    try {
+      const wireTransferId = parseInt(req.params.id);
+      const wireTransfer = await storage.getWireTransfer(wireTransferId);
+      
+      if (!wireTransfer) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+      
+      // Check if user owns this wire transfer or is admin
+      if (wireTransfer.userId !== req.session.userId && req.user.role !== "admin" && req.user.role !== "super_admin") {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const validatedData = thirdPartyPaymentNoticeSchema.parse({
+        ...req.body,
+        wireTransferId
+      });
+      
+      const notice = await storage.createPaymentNotice({
+        ...validatedData,
+        createdBy: req.session.userId,
+        status: "pending"
+      });
+      
+      // Log admin action if admin created the notice
+      if (req.user.role === "admin" || req.user.role === "super_admin") {
+        await storage.createAdminLog({
+          adminUserId: req.session.userId,
+          action: "create_payment_notice",
+          entityType: "wire_transfer",
+          entityId: wireTransferId,
+          description: `Created third-party payment notice for wire transfer #${wireTransferId}`,
+        });
+      }
+      
+      res.status(201).json(notice);
+    } catch (error) {
+      console.error("Error creating payment notice:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Admin routes - payment notice management
+  app.get("/api/admin/payment-notices", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const notices = await storage.getAllPaymentNotices(limit, offset);
+      res.json(notices);
+    } catch (error) {
+      console.error("Error fetching payment notices:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/admin/payment-notices/:id", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const noticeId = parseInt(req.params.id);
+      const notice = await storage.getPaymentNotice(noticeId);
+      
+      if (!notice) {
+        return res.status(404).json({ message: "Payment notice not found" });
+      }
+      
+      res.json(notice);
+    } catch (error) {
+      console.error("Error fetching payment notice:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.patch("/api/admin/payment-notices/:id", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const noticeId = parseInt(req.params.id);
+      const validatedData = adminNoticeUpdateSchema.parse(req.body);
+      
+      const notice = await storage.updatePaymentNoticeStatus(
+        noticeId,
+        validatedData.status,
+        validatedData.adminNotes,
+        req.session.userId
+      );
+      
+      await storage.createAdminLog({
+        adminUserId: req.session.userId,
+        action: "update_payment_notice",
+        entityType: "payment_notice",
+        entityId: noticeId,
+        details: `Updated payment notice status to ${validatedData.status}`,
+      });
+      
+      res.json(notice);
+    } catch (error) {
+      console.error("Error updating payment notice:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Notice templates
+  app.get("/api/admin/notice-templates", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const templates = await storage.getNoticeTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching notice templates:", error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

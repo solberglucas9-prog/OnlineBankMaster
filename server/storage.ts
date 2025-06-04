@@ -569,6 +569,80 @@ export class DatabaseStorage implements IStorage {
       .limit(limit)
       .offset(offset);
   }
+
+  // Third-party payment notice methods
+  async getWireTransferNotices(wireTransferId: number): Promise<ThirdPartyPaymentNotice[]> {
+    return await db
+      .select()
+      .from(thirdPartyPaymentNotices)
+      .where(eq(thirdPartyPaymentNotices.wireTransferId, wireTransferId))
+      .orderBy(desc(thirdPartyPaymentNotices.createdAt));
+  }
+
+  async getAllPaymentNotices(limit = 50, offset = 0): Promise<ThirdPartyPaymentNotice[]> {
+    return await db
+      .select()
+      .from(thirdPartyPaymentNotices)
+      .where(eq(thirdPartyPaymentNotices.isTemplate, false))
+      .orderBy(desc(thirdPartyPaymentNotices.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getPaymentNotice(id: number): Promise<ThirdPartyPaymentNotice | undefined> {
+    const [notice] = await db
+      .select()
+      .from(thirdPartyPaymentNotices)
+      .where(eq(thirdPartyPaymentNotices.id, id));
+    return notice || undefined;
+  }
+
+  async createPaymentNotice(insertNotice: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
+    const [notice] = await db
+      .insert(thirdPartyPaymentNotices)
+      .values(insertNotice)
+      .returning();
+    return notice;
+  }
+
+  async updatePaymentNoticeStatus(id: number, status: string, adminNotes?: string, approvedBy?: number): Promise<ThirdPartyPaymentNotice> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date()
+    };
+    
+    if (adminNotes) {
+      updateData.adminNotes = adminNotes;
+    }
+    
+    if (approvedBy) {
+      updateData.approvedBy = approvedBy;
+      updateData.approvedAt = new Date();
+    }
+
+    const [notice] = await db
+      .update(thirdPartyPaymentNotices)
+      .set(updateData)
+      .where(eq(thirdPartyPaymentNotices.id, id))
+      .returning();
+    return notice;
+  }
+
+  async getNoticeTemplates(): Promise<ThirdPartyPaymentNotice[]> {
+    return await db
+      .select()
+      .from(thirdPartyPaymentNotices)
+      .where(eq(thirdPartyPaymentNotices.isTemplate, true))
+      .orderBy(desc(thirdPartyPaymentNotices.createdAt));
+  }
+
+  async createNoticeTemplate(insertTemplate: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
+    const [template] = await db
+      .insert(thirdPartyPaymentNotices)
+      .values({ ...insertTemplate, isTemplate: true })
+      .returning();
+    return template;
+  }
 }
 
 export const storage = new DatabaseStorage();
