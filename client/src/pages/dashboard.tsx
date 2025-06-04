@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Navigation } from "@/components/layout/navigation";
+import { MobileDashboard } from "@/components/mobile/mobile-dashboard";
+import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
 import { TransferModal } from "@/components/modals/transfer-modal";
 import { BillPaymentModal } from "@/components/modals/bill-payment-modal";
 import { ProfileModal } from "@/components/modals/profile-modal";
@@ -76,8 +78,17 @@ export default function Dashboard() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation />
+    <>
+      {/* Mobile View */}
+      <div className="md:hidden">
+        <Navigation />
+        <MobileDashboard />
+        <MobileBottomNav />
+      </div>
+
+      {/* Desktop View */}
+      <div className="hidden md:block min-h-screen bg-gray-50">
+        <Navigation />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Banner */}
@@ -326,6 +337,21 @@ export default function Dashboard() {
         open={isProfileModalOpen}
         onOpenChange={setIsProfileModalOpen}
       />
-    </div>
+      </div>
+
+      {/* Modals for Mobile */}
+      <TransferModal
+        open={isTransferModalOpen}
+        onOpenChange={setIsTransferModalOpen}
+      />
+      <BillPaymentModal
+        open={isBillPayModalOpen}
+        onOpenChange={setIsBillPayModalOpen}
+      />
+      <ProfileModal
+        open={isProfileModalOpen}
+        onOpenChange={setIsProfileModalOpen}
+      />
+    </>
   );
 }
