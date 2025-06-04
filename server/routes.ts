@@ -1005,8 +1005,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Wire transfer not found" });
       }
       
+      // Get user information
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+      
       // Check if user owns this wire transfer or is admin
-      if (wireTransfer.userId !== req.session.userId && req.user.role !== "admin" && req.user.role !== "super_admin") {
+      if (wireTransfer.userId !== req.session.userId && user.role !== "admin" && user.role !== "super_admin") {
         return res.status(403).json({ message: "Access denied" });
       }
       
@@ -1022,7 +1028,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Log admin action if admin created the notice
-      if (req.user.role === "admin" || req.user.role === "super_admin") {
+      if (user.role === "admin" || user.role === "super_admin") {
         await storage.createAdminLog({
           adminUserId: req.session.userId,
           action: "create_payment_notice",
