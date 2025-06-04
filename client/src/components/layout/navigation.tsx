@@ -27,6 +27,7 @@ export function Navigation() {
     { href: "/dashboard", label: "Dashboard" },
     { href: "/accounts", label: "Accounts" },
     { href: "/transfers", label: "Transfer" },
+    { href: "/wire-transfers", label: "Wire Transfers" },
     { href: "/bills", label: "Pay Bills" },
     { href: "/statements", label: "Statements" },
   ];
