@@ -55,7 +55,8 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
 
   const domesticWireMutation = useMutation({
     mutationFn: async (data: DomesticWireData) => {
-      return await apiRequest("/api/wire-transfers/domestic", "POST", data);
+      const response = await apiRequest("POST", "/api/wire-transfers/domestic", data);
+      return await response.json();
     },
     onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/wire-transfers"] });

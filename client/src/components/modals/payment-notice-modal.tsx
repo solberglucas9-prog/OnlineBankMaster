@@ -51,8 +51,10 @@ export function PaymentNoticeModal({
   });
 
   const createNoticeMutation = useMutation({
-    mutationFn: (data: ThirdPartyPaymentNoticeData) =>
-      apiRequest(`/api/wire-transfers/${wireTransferId}/notices`, "POST", data),
+    mutationFn: async (data: ThirdPartyPaymentNoticeData) => {
+      const response = await apiRequest("POST", `/api/wire-transfers/${wireTransferId}/notices`, data);
+      return await response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wire-transfers", wireTransferId, "notices"] });
       toast({

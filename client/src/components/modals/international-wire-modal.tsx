@@ -69,7 +69,7 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
   const internationalWireMutation = useMutation({
     mutationFn: async (data: InternationalWireData) => {
       const response = await apiRequest("POST", "/api/wire-transfers/international", data);
-      return response.json();
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wire-transfers"] });
