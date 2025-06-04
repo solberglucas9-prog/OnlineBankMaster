@@ -5,9 +5,9 @@ import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PiggyBank, Wallet, Eye, MoreHorizontal, CreditCard, Calendar, DollarSign } from "lucide-react";
+import { PiggyBank, Wallet, Eye, MoreHorizontal, CreditCard, Calendar, DollarSign, Bitcoin } from "lucide-react";
 import { formatCurrency, formatAccountNumber } from "@/lib/auth";
-import type { Account } from "@shared/schema";
+import type { Account, CryptoWallet } from "@shared/schema";
 
 export default function Accounts() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
@@ -17,6 +17,10 @@ export default function Accounts() {
 
   const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
+  });
+
+  const { data: cryptoWallets = [] } = useQuery<CryptoWallet[]>({
+    queryKey: ["/api/crypto/wallets"],
   });
 
   const handleViewDetails = (account: Account) => {
@@ -128,6 +132,92 @@ export default function Accounts() {
                         size="sm" 
                         className="flex-1 bg-bank-primary hover:bg-blue-700"
                         onClick={() => handleManage(account)}
+                      >
+                        Manage
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+
+          {/* Crypto Wallets */}
+          {cryptoWallets.map((wallet) => {
+            const getCryptoIcon = (crypto: string) => {
+              switch (crypto.toUpperCase()) {
+                case 'BTC':
+                  return Bitcoin;
+                case 'ETH':
+                  return Bitcoin; // Using Bitcoin icon as placeholder for all crypto
+                case 'USDT':
+                case 'USDC':
+                  return DollarSign;
+                default:
+                  return Bitcoin;
+              }
+            };
+
+            const IconComponent = getCryptoIcon(wallet.cryptocurrency);
+
+            return (
+              <Card key={`crypto-${wallet.id}`} className="hover:shadow-lg transition-shadow border-orange-200">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center">
+                      <IconComponent className="text-white h-5 w-5" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-sm font-medium">
+                        {wallet.cryptocurrency} Wallet
+                      </CardTitle>
+                      <p className="text-xs text-gray-500">
+                        {wallet.walletAddress.slice(0, 6)}...{wallet.walletAddress.slice(-4)}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-2xl font-bold">
+                        {parseFloat(wallet.balance).toFixed(8)} {wallet.cryptocurrency}
+                      </p>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">
+                        Available Balance
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <p className="text-gray-500">Type</p>
+                        <p className="font-medium">Crypto Wallet</p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500">Status</p>
+                        <p className={`font-medium ${wallet.isActive ? 'text-green-600' : 'text-red-600'}`}>
+                          {wallet.isActive ? 'Active' : 'Inactive'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex space-x-2 pt-4">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => setLocation('/crypto')}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Details
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        className="flex-1 bg-orange-500 hover:bg-orange-600"
+                        onClick={() => setLocation('/crypto')}
                       >
                         Manage
                       </Button>
