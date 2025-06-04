@@ -1,11 +1,58 @@
-import { users, type User, type InsertUser } from "@shared/schema";
+import { 
+  users, 
+  accounts, 
+  transactions, 
+  payees, 
+  billPayments,
+  type User, 
+  type InsertUser,
+  type Account,
+  type InsertAccount,
+  type Transaction,
+  type InsertTransaction,
+  type Payee,
+  type InsertPayee,
+  type BillPayment,
+  type InsertBillPayment,
+  type ProfileUpdateData
+} from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc, and, gte, lte } from "drizzle-orm";
 
-// keep IStorage the same
+export interface IStorage {
+  // User methods
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(insertUser: InsertUser): Promise<User>;
+  updateUserLastLogin(id: number): Promise<void>;
+  updateUserProfile(id: number, profileData: ProfileUpdateData): Promise<User>;
+  updateUserPassword(id: number, hashedPassword: string): Promise<void>;
 
-// rewrite MemStorage to DatabaseStorage
+  // Account methods
+  getUserAccounts(userId: number): Promise<Account[]>;
+  getAccount(id: number): Promise<Account | undefined>;
+  createAccount(insertAccount: InsertAccount): Promise<Account>;
+  updateAccountBalance(id: number, newBalance: string): Promise<void>;
+
+  // Transaction methods
+  getUserTransactions(userId: number, accountId?: number, limit?: number, offset?: number): Promise<Transaction[]>;
+  getAccountTransactions(accountId: number, startDate?: string, endDate?: string): Promise<Transaction[]>;
+  createTransaction(insertTransaction: InsertTransaction): Promise<Transaction>;
+  processTransfer(transferData: InsertTransaction): Promise<Transaction>;
+
+  // Payee methods
+  getUserPayees(userId: number): Promise<Payee[]>;
+  getPayee(id: number): Promise<Payee | undefined>;
+  createPayee(insertPayee: InsertPayee): Promise<Payee>;
+
+  // Bill payment methods
+  getUserBillPayments(userId: number): Promise<BillPayment[]>;
+  createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment>;
+}
+
 export class DatabaseStorage implements IStorage {
+  // User methods
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user || undefined;
@@ -16,12 +63,235 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
       .values(insertUser)
       .returning();
     return user;
+  }
+
+  async updateUserLastLogin(id: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ lastLogin: new Date() })
+      .where(eq(users.id, id));
+  }
+
+  async updateUserProfile(id: number, profileData: ProfileUpdateData): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        firstName: profileData.firstName,
+        lastName: profileData.lastName,
+        email: profileData.email,
+        phone: profileData.phone,
+        address: profileData.address,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserPassword(id: number, hashedPassword: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        password: hashedPassword,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id));
+  }
+
+  // Account methods
+  async getUserAccounts(userId: number): Promise<Account[]> {
+    return await db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.userId, userId))
+      .orderBy(desc(accounts.createdAt));
+  }
+
+  async getAccount(id: number): Promise<Account | undefined> {
+    const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
+    return account || undefined;
+  }
+
+  async createAccount(insertAccount: InsertAccount): Promise<Account> {
+    const [account] = await db
+      .insert(accounts)
+      .values(insertAccount)
+      .returning();
+    return account;
+  }
+
+  async updateAccountBalance(id: number, newBalance: string): Promise<void> {
+    await db
+      .update(accounts)
+      .set({ balance: newBalance })
+      .where(eq(accounts.id, id));
+  }
+
+  // Transaction methods
+  async getUserTransactions(userId: number, accountId?: number, limit = 50, offset = 0): Promise<Transaction[]> {
+    let query = db
+      .select({
+        id: transactions.id,
+        fromAccountId: transactions.fromAccountId,
+        toAccountId: transactions.toAccountId,
+        amount: transactions.amount,
+        type: transactions.type,
+        description: transactions.description,
+        status: transactions.status,
+        reference: transactions.reference,
+        createdAt: transactions.createdAt,
+      })
+      .from(transactions)
+      .leftJoin(accounts, eq(transactions.fromAccountId, accounts.id))
+      .where(eq(accounts.userId, userId));
+
+    if (accountId) {
+      query = query.where(
+        and(
+          eq(accounts.userId, userId),
+          eq(transactions.fromAccountId, accountId)
+        )
+      );
+    }
+
+    return await query
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getAccountTransactions(accountId: number, startDate?: string, endDate?: string): Promise<Transaction[]> {
+    let query = db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.fromAccountId, accountId));
+
+    if (startDate && endDate) {
+      query = query.where(
+        and(
+          eq(transactions.fromAccountId, accountId),
+          gte(transactions.createdAt, new Date(startDate)),
+          lte(transactions.createdAt, new Date(endDate))
+        )
+      );
+    }
+
+    return await query.orderBy(desc(transactions.createdAt));
+  }
+
+  async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
+    const [transaction] = await db
+      .insert(transactions)
+      .values(insertTransaction)
+      .returning();
+    return transaction;
+  }
+
+  async processTransfer(transferData: InsertTransaction): Promise<Transaction> {
+    return await db.transaction(async (tx) => {
+      // Create the transaction record
+      const [transaction] = await tx
+        .insert(transactions)
+        .values(transferData)
+        .returning();
+
+      // Update source account balance
+      if (transferData.fromAccountId) {
+        const [fromAccount] = await tx
+          .select()
+          .from(accounts)
+          .where(eq(accounts.id, transferData.fromAccountId));
+        
+        const newFromBalance = (parseFloat(fromAccount.balance) - parseFloat(transferData.amount)).toFixed(2);
+        await tx
+          .update(accounts)
+          .set({ balance: newFromBalance })
+          .where(eq(accounts.id, transferData.fromAccountId));
+      }
+
+      // Update destination account balance
+      if (transferData.toAccountId) {
+        const [toAccount] = await tx
+          .select()
+          .from(accounts)
+          .where(eq(accounts.id, transferData.toAccountId));
+        
+        const newToBalance = (parseFloat(toAccount.balance) + parseFloat(transferData.amount)).toFixed(2);
+        await tx
+          .update(accounts)
+          .set({ balance: newToBalance })
+          .where(eq(accounts.id, transferData.toAccountId));
+      }
+
+      return transaction;
+    });
+  }
+
+  // Payee methods
+  async getUserPayees(userId: number): Promise<Payee[]> {
+    return await db
+      .select()
+      .from(payees)
+      .where(eq(payees.userId, userId))
+      .orderBy(desc(payees.createdAt));
+  }
+
+  async getPayee(id: number): Promise<Payee | undefined> {
+    const [payee] = await db.select().from(payees).where(eq(payees.id, id));
+    return payee || undefined;
+  }
+
+  async createPayee(insertPayee: InsertPayee): Promise<Payee> {
+    const [payee] = await db
+      .insert(payees)
+      .values(insertPayee)
+      .returning();
+    return payee;
+  }
+
+  // Bill payment methods
+  async getUserBillPayments(userId: number): Promise<BillPayment[]> {
+    return await db
+      .select({
+        id: billPayments.id,
+        userId: billPayments.userId,
+        payeeId: billPayments.payeeId,
+        fromAccountId: billPayments.fromAccountId,
+        amount: billPayments.amount,
+        scheduledDate: billPayments.scheduledDate,
+        status: billPayments.status,
+        reference: billPayments.reference,
+        createdAt: billPayments.createdAt,
+        payee: {
+          id: payees.id,
+          name: payees.name,
+          category: payees.category,
+          accountNumber: payees.accountNumber
+        }
+      })
+      .from(billPayments)
+      .leftJoin(payees, eq(billPayments.payeeId, payees.id))
+      .where(eq(billPayments.userId, userId))
+      .orderBy(desc(billPayments.createdAt));
+  }
+
+  async createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment> {
+    const [billPayment] = await db
+      .insert(billPayments)
+      .values(insertBillPayment)
+      .returning();
+    return billPayment;
   }
 }
 

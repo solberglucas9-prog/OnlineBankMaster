@@ -218,10 +218,8 @@ export default function Register() {
             <div className="text-center">
               <p className="text-sm text-gray-600">
                 Already have an account?{" "}
-                <Link href="/login">
-                  <a className="font-medium text-bank-primary hover:text-blue-500">
-                    Sign in here
-                  </a>
+                <Link href="/login" className="font-medium text-bank-primary hover:text-blue-500">
+                  Sign in here
                 </Link>
               </p>
             </div>
