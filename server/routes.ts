@@ -10,11 +10,17 @@ import {
   passwordUpdateSchema,
   domesticWireSchema,
   internationalWireSchema,
+  cryptoDepositSchema,
+  cryptoWithdrawalSchema,
+  adminUserUpdateSchema,
+  adminTransactionUpdateSchema,
+  adminWireTransferUpdateSchema,
   insertUserSchema,
   insertPayeeSchema 
 } from "@shared/schema";
 import { nanoid } from "nanoid";
 import { getThirdPartyPaymentProvider } from "./third-party-payment";
+import { cryptoService } from "./crypto-service";
 
 declare module "express-session" {
   interface SessionData {
@@ -600,6 +606,368 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(wireTransfer);
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to get wire transfer" });
+    }
+  });
+
+  // Crypto API routes
+  app.get("/api/crypto/prices", async (req, res) => {
+    try {
+      const symbols = ['BTC', 'ETH', 'USDT', 'USDC', 'LTC'];
+      const prices = await cryptoService.getMultiplePrices(symbols);
+      res.json(prices);
+    } catch (error) {
+      console.error("Crypto prices error:", error);
+      res.status(500).json({ message: "Failed to fetch crypto prices" });
+    }
+  });
+
+  app.get("/api/crypto/price/:symbol", async (req, res) => {
+    try {
+      const { symbol } = req.params;
+      const price = await cryptoService.getCurrentPrice(symbol.toUpperCase());
+      res.json({ symbol: symbol.toUpperCase(), price });
+    } catch (error) {
+      console.error("Crypto price error:", error);
+      res.status(500).json({ message: "Failed to fetch crypto price" });
+    }
+  });
+
+  app.get("/api/crypto/wallets", requireAuth, async (req, res) => {
+    try {
+      const wallets = await storage.getUserCryptoWallets(req.session.userId!);
+      res.json(wallets);
+    } catch (error) {
+      console.error("Get crypto wallets error:", error);
+      res.status(500).json({ message: "Failed to get crypto wallets" });
+    }
+  });
+
+  app.post("/api/crypto/wallets", requireAuth, async (req, res) => {
+    try {
+      const { cryptocurrency } = req.body;
+      
+      if (!['BTC', 'ETH', 'USDT', 'USDC', 'LTC'].includes(cryptocurrency)) {
+        return res.status(400).json({ message: "Unsupported cryptocurrency" });
+      }
+
+      const existingWallets = await storage.getUserCryptoWallets(req.session.userId!);
+      const existingWallet = existingWallets.find(w => w.cryptocurrency === cryptocurrency);
+      
+      if (existingWallet) {
+        return res.status(400).json({ message: `Wallet for ${cryptocurrency} already exists` });
+      }
+
+      const walletData = cryptoService.generateWalletAddress(cryptocurrency);
+      
+      const wallet = await storage.createCryptoWallet({
+        userId: req.session.userId!,
+        walletAddress: walletData.address,
+        cryptocurrency,
+        privateKey: walletData.privateKey,
+        balance: "0.00000000"
+      });
+
+      res.json({
+        id: wallet.id,
+        walletAddress: wallet.walletAddress,
+        cryptocurrency: wallet.cryptocurrency,
+        balance: wallet.balance
+      });
+    } catch (error) {
+      console.error("Create crypto wallet error:", error);
+      res.status(500).json({ message: "Failed to create crypto wallet" });
+    }
+  });
+
+  app.get("/api/crypto/transactions", requireAuth, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const transactions = await storage.getUserCryptoTransactions(req.session.userId!, limit, offset);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get crypto transactions error:", error);
+      res.status(500).json({ message: "Failed to get crypto transactions" });
+    }
+  });
+
+  app.post("/api/crypto/deposit", requireAuth, async (req, res) => {
+    try {
+      const depositData = cryptoDepositSchema.parse(req.body);
+      
+      const currentPrice = await cryptoService.getCurrentPrice(depositData.cryptocurrency);
+      const usdAmount = parseFloat(depositData.usdAmount);
+      const cryptoAmount = usdAmount / currentPrice;
+      
+      const account = await storage.getAccount(depositData.bankAccountId);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+
+      const wallets = await storage.getUserCryptoWallets(req.session.userId!);
+      let wallet = wallets.find(w => w.cryptocurrency === depositData.cryptocurrency);
+      
+      if (!wallet) {
+        const walletData = cryptoService.generateWalletAddress(depositData.cryptocurrency);
+        wallet = await storage.createCryptoWallet({
+          userId: req.session.userId!,
+          walletAddress: walletData.address,
+          cryptocurrency: depositData.cryptocurrency,
+          privateKey: walletData.privateKey,
+          balance: "0.00000000"
+        });
+      }
+
+      const transaction = await storage.createCryptoTransaction({
+        userId: req.session.userId!,
+        walletId: wallet.id,
+        bankAccountId: depositData.bankAccountId,
+        transactionType: "deposit",
+        cryptocurrency: depositData.cryptocurrency,
+        cryptoAmount: cryptoAmount.toFixed(8),
+        usdAmount: usdAmount.toFixed(2),
+        exchangeRate: currentPrice.toFixed(8),
+        fromAddress: depositData.walletAddress,
+        toAddress: wallet.walletAddress,
+        status: "pending"
+      });
+
+      res.json({
+        ...transaction,
+        message: "Crypto deposit initiated. Please send the crypto to the provided address."
+      });
+    } catch (error) {
+      console.error("Crypto deposit error:", error);
+      res.status(500).json({ message: "Failed to process crypto deposit" });
+    }
+  });
+
+  app.post("/api/crypto/withdraw", requireAuth, async (req, res) => {
+    try {
+      const withdrawalData = cryptoWithdrawalSchema.parse(req.body);
+      
+      const currentPrice = await cryptoService.getCurrentPrice(withdrawalData.cryptocurrency);
+      const cryptoAmount = parseFloat(withdrawalData.cryptoAmount);
+      const usdAmount = cryptoAmount * currentPrice;
+      
+      const account = await storage.getAccount(withdrawalData.bankAccountId);
+      if (!account || account.userId !== req.session.userId) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+
+      const wallets = await storage.getUserCryptoWallets(req.session.userId!);
+      const wallet = wallets.find(w => w.cryptocurrency === withdrawalData.cryptocurrency);
+      
+      if (!wallet) {
+        return res.status(404).json({ message: "Crypto wallet not found" });
+      }
+
+      const walletBalance = parseFloat(wallet.balance);
+      const networkFee = cryptoService.calculateNetworkFee(withdrawalData.cryptocurrency);
+      
+      if (walletBalance < cryptoAmount + networkFee) {
+        return res.status(400).json({ message: "Insufficient crypto balance" });
+      }
+
+      if (!cryptoService.validateAddress(withdrawalData.toAddress, withdrawalData.cryptocurrency)) {
+        return res.status(400).json({ message: "Invalid destination address" });
+      }
+
+      const transaction = await storage.createCryptoTransaction({
+        userId: req.session.userId!,
+        walletId: wallet.id,
+        bankAccountId: withdrawalData.bankAccountId,
+        transactionType: "withdrawal",
+        cryptocurrency: withdrawalData.cryptocurrency,
+        cryptoAmount: cryptoAmount.toFixed(8),
+        usdAmount: usdAmount.toFixed(2),
+        exchangeRate: currentPrice.toFixed(8),
+        fromAddress: wallet.walletAddress,
+        toAddress: withdrawalData.toAddress,
+        networkFee: networkFee.toFixed(8),
+        notes: withdrawalData.notes,
+        status: "pending"
+      });
+
+      const newBalance = walletBalance - cryptoAmount - networkFee;
+      await storage.updateCryptoWalletBalance(wallet.id, newBalance.toFixed(8));
+
+      const currentBankBalance = parseFloat(account.balance);
+      const newBankBalance = currentBankBalance + usdAmount;
+      await storage.updateAccountBalance(account.id, newBankBalance.toFixed(2));
+
+      res.json({
+        ...transaction,
+        message: "Crypto withdrawal processed successfully"
+      });
+    } catch (error) {
+      console.error("Crypto withdrawal error:", error);
+      res.status(500).json({ message: "Failed to process crypto withdrawal" });
+    }
+  });
+
+  // Admin middleware
+  function requireAdmin(req: any, res: any, next: any) {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    
+    storage.getUser(req.session.userId).then(user => {
+      if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      next();
+    }).catch(() => {
+      res.status(500).json({ message: "Authorization check failed" });
+    });
+  }
+
+  // Admin API routes
+  app.get("/api/admin/users", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const users = await storage.getAllUsers(limit, offset);
+      res.json(users);
+    } catch (error) {
+      console.error("Get all users error:", error);
+      res.status(500).json({ message: "Failed to get users" });
+    }
+  });
+
+  app.put("/api/admin/users/:userId", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const updateData = adminUserUpdateSchema.parse(req.body);
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await storage.createAdminLog({
+        adminUserId: req.session.userId!,
+        targetUserId: userId,
+        action: "user_updated",
+        entityType: "user",
+        entityId: userId,
+        oldValues: JSON.stringify({
+          role: user.role,
+          status: user.status,
+          firstName: user.firstName,
+          lastName: user.lastName
+        }),
+        newValues: JSON.stringify(updateData),
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      await storage.updateUserProfile(userId, {
+        firstName: updateData.firstName,
+        lastName: updateData.lastName,
+        email: updateData.email,
+        phone: updateData.phone,
+        address: updateData.address
+      });
+
+      await storage.updateUserRole(userId, updateData.role);
+      await storage.updateUserStatus(userId, updateData.status);
+
+      res.json({ message: "User updated successfully" });
+    } catch (error) {
+      console.error("Update user error:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.get("/api/admin/transactions", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const transactions = await storage.getAllTransactions(limit, offset);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get all transactions error:", error);
+      res.status(500).json({ message: "Failed to get transactions" });
+    }
+  });
+
+  app.get("/api/admin/wire-transfers", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const wireTransfers = await storage.getAllWireTransfers(limit, offset);
+      res.json(wireTransfers);
+    } catch (error) {
+      console.error("Get all wire transfers error:", error);
+      res.status(500).json({ message: "Failed to get wire transfers" });
+    }
+  });
+
+  app.put("/api/admin/wire-transfers/:id", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const wireTransferId = parseInt(req.params.id);
+      const updateData = adminWireTransferUpdateSchema.parse(req.body);
+      
+      const wireTransfer = await storage.getWireTransfer(wireTransferId);
+      if (!wireTransfer) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+
+      await storage.createAdminLog({
+        adminUserId: req.session.userId!,
+        action: "wire_transfer_updated",
+        entityType: "wire_transfer",
+        entityId: wireTransferId,
+        oldValues: JSON.stringify({
+          status: wireTransfer.status,
+          confirmationNumber: wireTransfer.confirmationNumber
+        }),
+        newValues: JSON.stringify(updateData),
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      const updatedWireTransfer = await storage.updateWireTransferStatus(
+        wireTransferId, 
+        updateData.status, 
+        updateData.confirmationNumber
+      );
+
+      res.json(updatedWireTransfer);
+    } catch (error) {
+      console.error("Update wire transfer error:", error);
+      res.status(500).json({ message: "Failed to update wire transfer" });
+    }
+  });
+
+  app.get("/api/admin/crypto-transactions", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const cryptoTransactions = await storage.getAllCryptoTransactions(limit, offset);
+      res.json(cryptoTransactions);
+    } catch (error) {
+      console.error("Get all crypto transactions error:", error);
+      res.status(500).json({ message: "Failed to get crypto transactions" });
+    }
+  });
+
+  app.get("/api/admin/logs", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const logs = await storage.getAdminLogs(limit, offset);
+      res.json(logs);
+    } catch (error) {
+      console.error("Get admin logs error:", error);
+      res.status(500).json({ message: "Failed to get admin logs" });
     }
   });
 

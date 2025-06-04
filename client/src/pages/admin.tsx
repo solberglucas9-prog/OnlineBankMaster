@@ -1,0 +1,701 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { formatCurrency, formatDate } from "@/lib/auth";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { adminUserUpdateSchema, adminWireTransferUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
+import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter } from "lucide-react";
+
+export default function Admin() {
+  const [selectedTab, setSelectedTab] = useState("users");
+  const [editUserModalOpen, setEditUserModalOpen] = useState(false);
+  const [editWireModalOpen, setEditWireModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedWireTransfer, setSelectedWireTransfer] = useState<WireTransfer | null>(null);
+  const [userFilter, setUserFilter] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch admin data
+  const { data: users, isLoading: usersLoading } = useQuery<User[]>({
+    queryKey: ["/api/admin/users"],
+  });
+
+  const { data: transactions } = useQuery<Transaction[]>({
+    queryKey: ["/api/admin/transactions"],
+  });
+
+  const { data: wireTransfers } = useQuery<WireTransfer[]>({
+    queryKey: ["/api/admin/wire-transfers"],
+  });
+
+  const { data: cryptoTransactions } = useQuery<CryptoTransaction[]>({
+    queryKey: ["/api/admin/crypto-transactions"],
+  });
+
+  const { data: adminLogs } = useQuery<AdminLog[]>({
+    queryKey: ["/api/admin/logs"],
+  });
+
+  const userForm = useForm<AdminUserUpdateData>({
+    resolver: zodResolver(adminUserUpdateSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      address: "",
+      status: "active",
+      role: "user",
+    },
+  });
+
+  const wireForm = useForm<AdminWireTransferUpdateData>({
+    resolver: zodResolver(adminWireTransferUpdateSchema),
+    defaultValues: {
+      status: "pending",
+      confirmationNumber: "",
+      notes: "",
+    },
+  });
+
+  // Update user mutation
+  const updateUserMutation = useMutation({
+    mutationFn: async (data: AdminUserUpdateData) => {
+      return await apiRequest("PUT", `/api/admin/users/${data.userId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      setEditUserModalOpen(false);
+      toast({
+        title: "Success",
+        description: "User updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update wire transfer mutation
+  const updateWireTransferMutation = useMutation({
+    mutationFn: async (data: AdminWireTransferUpdateData) => {
+      return await apiRequest("PUT", `/api/admin/wire-transfers/${data.wireTransferId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/wire-transfers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      setEditWireModalOpen(false);
+      toast({
+        title: "Success",
+        description: "Wire transfer updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update wire transfer",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const openEditUser = (user: User) => {
+    setSelectedUser(user);
+    userForm.reset({
+      userId: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email || "",
+      phone: user.phone || "",
+      address: user.address || "",
+      status: user.status || "active",
+      role: user.role || "user",
+    });
+    setEditUserModalOpen(true);
+  };
+
+  const openEditWireTransfer = (wireTransfer: WireTransfer) => {
+    setSelectedWireTransfer(wireTransfer);
+    wireForm.reset({
+      wireTransferId: wireTransfer.id,
+      status: wireTransfer.status,
+      confirmationNumber: wireTransfer.confirmationNumber || "",
+      notes: "",
+    });
+    setEditWireModalOpen(true);
+  };
+
+  const onUserSubmit = (data: AdminUserUpdateData) => {
+    updateUserMutation.mutate(data);
+  };
+
+  const onWireTransferSubmit = (data: AdminWireTransferUpdateData) => {
+    updateWireTransferMutation.mutate(data);
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge className="bg-green-100 text-green-800">Active</Badge>;
+      case 'suspended':
+        return <Badge className="bg-yellow-100 text-yellow-800">Suspended</Badge>;
+      case 'inactive':
+        return <Badge className="bg-gray-100 text-gray-800">Inactive</Badge>;
+      case 'completed':
+        return <Badge className="bg-green-100 text-green-800">Completed</Badge>;
+      case 'pending':
+        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
+      case 'failed':
+        return <Badge className="bg-red-100 text-red-800">Failed</Badge>;
+      case 'cancelled':
+        return <Badge className="bg-gray-100 text-gray-800">Cancelled</Badge>;
+      default:
+        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
+    }
+  };
+
+  const getRoleBadge = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return <Badge className="bg-blue-100 text-blue-800">Admin</Badge>;
+      case 'super_admin':
+        return <Badge className="bg-purple-100 text-purple-800">Super Admin</Badge>;
+      default:
+        return <Badge variant="outline">User</Badge>;
+    }
+  };
+
+  const filteredUsers = users?.filter(user => 
+    user.firstName?.toLowerCase().includes(userFilter.toLowerCase()) ||
+    user.lastName?.toLowerCase().includes(userFilter.toLowerCase()) ||
+    user.email?.toLowerCase().includes(userFilter.toLowerCase()) ||
+    user.username?.toLowerCase().includes(userFilter.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center">
+            <Shield className="h-8 w-8 mr-3 text-blue-600" />
+            Admin Panel
+          </h1>
+          <p className="text-gray-600">Manage users, transactions, and system operations</p>
+        </div>
+      </div>
+
+      {/* Admin Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{users?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {users?.filter(u => u.status === 'active').length || 0} active users
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Transactions</CardTitle>
+            <CreditCard className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{transactions?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {transactions?.filter(t => t.status === 'pending').length || 0} pending
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Wire Transfers</CardTitle>
+            <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{wireTransfers?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {wireTransfers?.filter(w => w.status === 'pending').length || 0} pending
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Crypto Transactions</CardTitle>
+            <Bitcoin className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{cryptoTransactions?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">
+              {cryptoTransactions?.filter(c => c.status === 'pending').length || 0} pending
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="wire-transfers">Wire Transfers</TabsTrigger>
+          <TabsTrigger value="crypto">Crypto Transactions</TabsTrigger>
+          <TabsTrigger value="logs">Admin Logs</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="users" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <div>
+                  <CardTitle>User Management</CardTitle>
+                  <CardDescription>Manage user accounts, roles, and status</CardDescription>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Filter className="h-4 w-4 text-gray-500" />
+                  <Input
+                    placeholder="Search users..."
+                    value={userFilter}
+                    onChange={(e) => setUserFilter(e.target.value)}
+                    className="w-64"
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {usersLoading ? (
+                <div className="text-center py-8">Loading users...</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last Login</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredUsers?.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{user.firstName} {user.lastName}</div>
+                            <div className="text-sm text-gray-600">@{user.username}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>{user.email || 'N/A'}</TableCell>
+                        <TableCell>{getRoleBadge(user.role || 'user')}</TableCell>
+                        <TableCell>{getStatusBadge(user.status || 'active')}</TableCell>
+                        <TableCell>
+                          {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openEditUser(user)}
+                          >
+                            <Edit className="h-4 w-4 mr-1" />
+                            Edit
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="transactions" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Transaction Management</CardTitle>
+              <CardDescription>Monitor and manage all banking transactions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Description</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {transactions?.slice(0, 20).map((transaction) => (
+                    <TableRow key={transaction.id}>
+                      <TableCell className="font-mono">{transaction.id}</TableCell>
+                      <TableCell className="capitalize">{transaction.type.replace('_', ' ')}</TableCell>
+                      <TableCell>{formatCurrency(transaction.amount)}</TableCell>
+                      <TableCell>{getStatusBadge(transaction.status)}</TableCell>
+                      <TableCell>{formatDate(transaction.createdAt)}</TableCell>
+                      <TableCell className="max-w-xs truncate">{transaction.description}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="wire-transfers" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Wire Transfer Management</CardTitle>
+              <CardDescription>Monitor and manage wire transfers</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Recipient</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {wireTransfers?.slice(0, 20).map((wireTransfer) => (
+                    <TableRow key={wireTransfer.id}>
+                      <TableCell className="font-mono">{wireTransfer.id}</TableCell>
+                      <TableCell className="capitalize">{wireTransfer.wireType}</TableCell>
+                      <TableCell>{formatCurrency(wireTransfer.amount)}</TableCell>
+                      <TableCell>{wireTransfer.recipientName}</TableCell>
+                      <TableCell>{getStatusBadge(wireTransfer.status)}</TableCell>
+                      <TableCell>{formatDate(wireTransfer.createdAt)}</TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditWireTransfer(wireTransfer)}
+                        >
+                          <Edit className="h-4 w-4 mr-1" />
+                          Edit
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="crypto" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Crypto Transaction Management</CardTitle>
+              <CardDescription>Monitor cryptocurrency deposits and withdrawals</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Crypto</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>USD Value</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {cryptoTransactions?.slice(0, 20).map((transaction) => (
+                    <TableRow key={transaction.id}>
+                      <TableCell className="font-mono">{transaction.id}</TableCell>
+                      <TableCell className="capitalize">{transaction.transactionType}</TableCell>
+                      <TableCell>{transaction.cryptocurrency}</TableCell>
+                      <TableCell className="font-mono">
+                        {parseFloat(transaction.cryptoAmount).toFixed(8)}
+                      </TableCell>
+                      <TableCell>{formatCurrency(transaction.usdAmount)}</TableCell>
+                      <TableCell>{getStatusBadge(transaction.status)}</TableCell>
+                      <TableCell>{formatDate(transaction.createdAt)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="logs" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Activity className="h-5 w-5 mr-2" />
+                Admin Activity Logs
+              </CardTitle>
+              <CardDescription>Track all administrative actions and changes</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Admin</TableHead>
+                    <TableHead>Action</TableHead>
+                    <TableHead>Entity</TableHead>
+                    <TableHead>Target</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>IP Address</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {adminLogs?.slice(0, 20).map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell>Admin #{log.adminUserId}</TableCell>
+                      <TableCell className="capitalize">{log.action.replace('_', ' ')}</TableCell>
+                      <TableCell className="capitalize">{log.entityType.replace('_', ' ')}</TableCell>
+                      <TableCell>{log.targetUserId ? `User #${log.targetUserId}` : `${log.entityType} #${log.entityId}`}</TableCell>
+                      <TableCell>{formatDate(log.createdAt)}</TableCell>
+                      <TableCell className="font-mono">{log.ipAddress || 'N/A'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Edit User Modal */}
+      <Dialog open={editUserModalOpen} onOpenChange={setEditUserModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update user information, role, and status
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...userForm}>
+            <form onSubmit={userForm.handleSubmit(onUserSubmit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={userForm.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>First Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={userForm.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={userForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={userForm.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={userForm.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="user">User</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="super_admin">Super Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={userForm.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="suspended">Suspended</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setEditUserModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateUserMutation.isPending}>
+                  {updateUserMutation.isPending ? "Updating..." : "Update User"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Wire Transfer Modal */}
+      <Dialog open={editWireModalOpen} onOpenChange={setEditWireModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Wire Transfer</DialogTitle>
+            <DialogDescription>
+              Update wire transfer status and details
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...wireForm}>
+            <form onSubmit={wireForm.handleSubmit(onWireTransferSubmit)} className="space-y-4">
+              <FormField
+                control={wireForm.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="processing">Processing</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="failed">Failed</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={wireForm.control}
+                name="confirmationNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirmation Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter confirmation number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={wireForm.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Admin Notes</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Internal notes" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setEditWireModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateWireTransferMutation.isPending}>
+                  {updateWireTransferMutation.isPending ? "Updating..." : "Update Transfer"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

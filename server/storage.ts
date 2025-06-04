@@ -396,6 +396,167 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return wireTransfer;
   }
+
+  // Crypto wallet methods
+  async getUserCryptoWallets(userId: number): Promise<CryptoWallet[]> {
+    return await db
+      .select()
+      .from(cryptoWallets)
+      .where(eq(cryptoWallets.userId, userId))
+      .orderBy(desc(cryptoWallets.createdAt));
+  }
+
+  async getCryptoWallet(id: number): Promise<CryptoWallet | undefined> {
+    const [wallet] = await db
+      .select()
+      .from(cryptoWallets)
+      .where(eq(cryptoWallets.id, id));
+    return wallet || undefined;
+  }
+
+  async getCryptoWalletByAddress(address: string): Promise<CryptoWallet | undefined> {
+    const [wallet] = await db
+      .select()
+      .from(cryptoWallets)
+      .where(eq(cryptoWallets.walletAddress, address));
+    return wallet || undefined;
+  }
+
+  async createCryptoWallet(insertWallet: InsertCryptoWallet): Promise<CryptoWallet> {
+    const [wallet] = await db
+      .insert(cryptoWallets)
+      .values(insertWallet)
+      .returning();
+    return wallet;
+  }
+
+  async updateCryptoWalletBalance(id: number, newBalance: string): Promise<void> {
+    await db
+      .update(cryptoWallets)
+      .set({ balance: newBalance })
+      .where(eq(cryptoWallets.id, id));
+  }
+
+  // Crypto transaction methods
+  async getUserCryptoTransactions(userId: number, limit = 50, offset = 0): Promise<CryptoTransaction[]> {
+    return await db
+      .select()
+      .from(cryptoTransactions)
+      .where(eq(cryptoTransactions.userId, userId))
+      .orderBy(desc(cryptoTransactions.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getCryptoTransaction(id: number): Promise<CryptoTransaction | undefined> {
+    const [transaction] = await db
+      .select()
+      .from(cryptoTransactions)
+      .where(eq(cryptoTransactions.id, id));
+    return transaction || undefined;
+  }
+
+  async createCryptoTransaction(insertTransaction: InsertCryptoTransaction): Promise<CryptoTransaction> {
+    const [transaction] = await db
+      .insert(cryptoTransactions)
+      .values(insertTransaction)
+      .returning();
+    return transaction;
+  }
+
+  async updateCryptoTransactionStatus(id: number, status: string, transactionHash?: string, confirmations?: number): Promise<CryptoTransaction> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date()
+    };
+    
+    if (transactionHash) {
+      updateData.transactionHash = transactionHash;
+    }
+    
+    if (confirmations !== undefined) {
+      updateData.confirmations = confirmations;
+    }
+
+    const [transaction] = await db
+      .update(cryptoTransactions)
+      .set(updateData)
+      .where(eq(cryptoTransactions.id, id))
+      .returning();
+    return transaction;
+  }
+
+  // Admin methods
+  async getAllUsers(limit = 50, offset = 0): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async updateUserRole(userId: number, role: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ role, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async updateUserStatus(userId: number, status: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async getAllTransactions(limit = 50, offset = 0): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getAllWireTransfers(limit = 50, offset = 0): Promise<WireTransfer[]> {
+    return await db
+      .select()
+      .from(wireTransfers)
+      .orderBy(desc(wireTransfers.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getAllCryptoTransactions(limit = 50, offset = 0): Promise<CryptoTransaction[]> {
+    return await db
+      .select()
+      .from(cryptoTransactions)
+      .orderBy(desc(cryptoTransactions.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog> {
+    const [log] = await db
+      .insert(adminLogs)
+      .values(insertLog)
+      .returning();
+    return log;
+  }
+
+  async getAdminLogs(limit = 50, offset = 0): Promise<AdminLog[]> {
+    return await db
+      .select()
+      .from(adminLogs)
+      .orderBy(desc(adminLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
 }
 
 export const storage = new DatabaseStorage();
