@@ -140,7 +140,33 @@ export class DatabaseStorage implements IStorage {
 
   // Transaction methods
   async getUserTransactions(userId: number, accountId?: number, limit = 50, offset = 0): Promise<Transaction[]> {
-    let query = db
+    if (accountId) {
+      return await db
+        .select({
+          id: transactions.id,
+          fromAccountId: transactions.fromAccountId,
+          toAccountId: transactions.toAccountId,
+          amount: transactions.amount,
+          type: transactions.type,
+          description: transactions.description,
+          status: transactions.status,
+          reference: transactions.reference,
+          createdAt: transactions.createdAt,
+        })
+        .from(transactions)
+        .leftJoin(accounts, eq(transactions.fromAccountId, accounts.id))
+        .where(
+          and(
+            eq(accounts.userId, userId),
+            eq(transactions.fromAccountId, accountId)
+          )
+        )
+        .orderBy(desc(transactions.createdAt))
+        .limit(limit)
+        .offset(offset);
+    }
+
+    return await db
       .select({
         id: transactions.id,
         fromAccountId: transactions.fromAccountId,
@@ -154,40 +180,32 @@ export class DatabaseStorage implements IStorage {
       })
       .from(transactions)
       .leftJoin(accounts, eq(transactions.fromAccountId, accounts.id))
-      .where(eq(accounts.userId, userId));
-
-    if (accountId) {
-      query = query.where(
-        and(
-          eq(accounts.userId, userId),
-          eq(transactions.fromAccountId, accountId)
-        )
-      );
-    }
-
-    return await query
+      .where(eq(accounts.userId, userId))
       .orderBy(desc(transactions.createdAt))
       .limit(limit)
       .offset(offset);
   }
 
   async getAccountTransactions(accountId: number, startDate?: string, endDate?: string): Promise<Transaction[]> {
-    let query = db
-      .select()
-      .from(transactions)
-      .where(eq(transactions.fromAccountId, accountId));
-
     if (startDate && endDate) {
-      query = query.where(
-        and(
-          eq(transactions.fromAccountId, accountId),
-          gte(transactions.createdAt, new Date(startDate)),
-          lte(transactions.createdAt, new Date(endDate))
+      return await db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.fromAccountId, accountId),
+            gte(transactions.createdAt, new Date(startDate)),
+            lte(transactions.createdAt, new Date(endDate))
+          )
         )
-      );
+        .orderBy(desc(transactions.createdAt));
     }
 
-    return await query.orderBy(desc(transactions.createdAt));
+    return await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.fromAccountId, accountId))
+      .orderBy(desc(transactions.createdAt));
   }
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
