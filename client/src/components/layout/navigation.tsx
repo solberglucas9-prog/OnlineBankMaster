@@ -28,9 +28,15 @@ export function Navigation() {
     { href: "/accounts", label: "Accounts" },
     { href: "/transfers", label: "Transfer" },
     { href: "/wire-transfers", label: "Wire Transfers" },
+    { href: "/crypto", label: "Cryptocurrency" },
     { href: "/bills", label: "Pay Bills" },
     { href: "/statements", label: "Statements" },
   ];
+
+  // Add admin link if user has admin role
+  const adminItems = user?.role === 'admin' || user?.role === 'super_admin' ? [
+    { href: "/admin", label: "Admin Panel" },
+  ] : [];
 
   const isActive = (path: string) => location === path;
 
@@ -55,6 +61,20 @@ export function Navigation() {
                         isActive(item.href)
                           ? "text-bank-primary border-b-2 border-bank-primary rounded-none"
                           : "text-gray-500 hover:text-bank-primary"
+                      }`}
+                    >
+                      {item.label}
+                    </Button>
+                  </Link>
+                ))}
+                {adminItems.map((item) => (
+                  <Link key={item.href} href={item.href}>
+                    <Button
+                      variant="ghost"
+                      className={`px-3 py-2 text-sm font-medium ${
+                        isActive(item.href)
+                          ? "text-blue-600 border-b-2 border-blue-600 rounded-none"
+                          : "text-blue-500 hover:text-blue-600"
                       }`}
                     >
                       {item.label}

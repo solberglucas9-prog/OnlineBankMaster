@@ -13,6 +13,8 @@ import Transfers from "@/pages/transfers";
 import Bills from "@/pages/bills";
 import Statements from "@/pages/statements";
 import WireTransfers from "@/pages/wire-transfers";
+import Crypto from "@/pages/crypto";
+import Admin from "@/pages/admin";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
@@ -113,6 +115,18 @@ function Router() {
       <Route path="/wire-transfers">
         <ProtectedRoute>
           <WireTransfers />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/crypto">
+        <ProtectedRoute>
+          <Crypto />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/admin">
+        <ProtectedRoute>
+          <Admin />
         </ProtectedRoute>
       </Route>
 
