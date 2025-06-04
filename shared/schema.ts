@@ -188,6 +188,19 @@ export const thirdPartyPaymentNotices = pgTable("third_party_payment_notices", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const systemSettings = pgTable("system_settings", {
+  id: serial("id").primaryKey(),
+  settingKey: varchar("setting_key", { length: 100 }).notNull().unique(),
+  settingValue: text("setting_value").notNull(),
+  settingType: varchar("setting_type", { length: 20 }).notNull(), // 'string', 'number', 'boolean', 'decimal'
+  description: text("description"),
+  category: varchar("category", { length: 50 }).notNull(), // 'fees', 'limits', 'general'
+  isEditable: boolean("is_editable").default(true),
+  updatedBy: integer("updated_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
@@ -257,6 +270,10 @@ export const thirdPartyPaymentNoticesRelations = relations(thirdPartyPaymentNoti
   approvedByUser: one(users, { fields: [thirdPartyPaymentNotices.approvedBy], references: [users.id], relationName: "approvedBy" }),
 }));
 
+export const systemSettingsRelations = relations(systemSettings, ({ one }) => ({
+  updatedByUser: one(users, { fields: [systemSettings.updatedBy], references: [users.id] }),
+}));
+
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -312,6 +329,12 @@ export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
 });
 
 export const insertThirdPartyPaymentNoticeSchema = createInsertSchema(thirdPartyPaymentNotices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -465,6 +488,13 @@ export const noticeTemplateSchema = z.object({
   paymentMethod: z.enum(["credit_card", "bank_transfer", "check", "wire", "other"]),
 });
 
+// System settings schema
+export const systemSettingUpdateSchema = z.object({
+  settingKey: z.string(),
+  settingValue: z.string(),
+  description: z.string().optional(),
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -508,3 +538,8 @@ export type ThirdPartyPaymentNotice = typeof thirdPartyPaymentNotices.$inferSele
 export type ThirdPartyPaymentNoticeData = z.infer<typeof thirdPartyPaymentNoticeSchema>;
 export type AdminNoticeUpdateData = z.infer<typeof adminNoticeUpdateSchema>;
 export type NoticeTemplateData = z.infer<typeof noticeTemplateSchema>;
+
+// System settings types
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
+export type SystemSettingUpdateData = z.infer<typeof systemSettingUpdateSchema>;
