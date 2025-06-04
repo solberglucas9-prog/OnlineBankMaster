@@ -91,6 +91,9 @@ export const wireTransfers = pgTable("wire_transfers", {
   // Fees and processing
   wireAmount: decimal("wire_amount", { precision: 15, scale: 2 }).notNull(),
   fee: decimal("fee", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  feePaymentMethod: varchar("fee_payment_method", { length: 50 }).notNull().default("third_party"), // 'sender_account', 'third_party'
+  feePayerId: varchar("fee_payer_id", { length: 100 }), // Third party payment reference
+  feeTransactionId: varchar("fee_transaction_id", { length: 100 }), // Third party transaction ID
   exchangeRate: decimal("exchange_rate", { precision: 10, scale: 6 }),
   
   // Status and tracking
@@ -243,6 +246,8 @@ export const domesticWireSchema = z.object({
   purpose: z.string().min(1, "Purpose is required"),
   reference: z.string().optional(),
   instructions: z.string().optional(),
+  feePaymentMethod: z.enum(["sender_account", "third_party"]).default("third_party"),
+  feePayerId: z.string().optional(),
 });
 
 export const internationalWireSchema = z.object({
@@ -259,6 +264,8 @@ export const internationalWireSchema = z.object({
   purpose: z.string().min(1, "Purpose is required"),
   reference: z.string().optional(),
   instructions: z.string().optional(),
+  feePaymentMethod: z.enum(["sender_account", "third_party"]).default("third_party"),
+  feePayerId: z.string().optional(),
 });
 
 // Types

@@ -14,6 +14,7 @@ import {
   insertPayeeSchema 
 } from "@shared/schema";
 import { nanoid } from "nanoid";
+import { getThirdPartyPaymentProvider } from "./third-party-payment";
 
 declare module "express-session" {
   interface SessionData {
@@ -387,8 +388,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentBalance = parseFloat(account.balance);
-      if (currentBalance < amount + domesticFee) {
-        return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+      const feePaymentMethod = wireData.feePaymentMethod || "third_party";
+      let feePaymentResult = null;
+      let finalBalance = currentBalance;
+
+      // Process fee payment based on method
+      if (feePaymentMethod === "third_party") {
+        // Process fee through third-party payment provider
+        const paymentProvider = getThirdPartyPaymentProvider();
+        feePaymentResult = await paymentProvider.processPayment(
+          domesticFee,
+          "USD",
+          `Domestic wire transfer fee for ${wireData.recipientName}`
+        );
+
+        if (!feePaymentResult.success) {
+          return res.status(400).json({ 
+            message: "Third-party fee payment failed: " + (feePaymentResult.error || "Payment processing error")
+          });
+        }
+
+        // Only deduct wire amount from sender's account (fee paid by third party)
+        if (currentBalance < amount) {
+          return res.status(400).json({ message: "Insufficient funds for wire transfer amount" });
+        }
+        finalBalance = currentBalance - amount;
+      } else {
+        // Traditional method: deduct both amount and fee from sender's account
+        if (currentBalance < amount + domesticFee) {
+          return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+        }
+        finalBalance = currentBalance - amount - domesticFee;
       }
 
       // Create wire transfer record
@@ -409,20 +439,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         instructions: wireData.instructions,
         wireAmount: wireData.amount,
         fee: domesticFee.toString(),
+        feePaymentMethod,
+        feePayerId: feePaymentResult?.payerId,
+        feeTransactionId: feePaymentResult?.transactionId,
         status: "pending",
         estimatedArrival: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day
       });
 
-      // Deduct amount and fee from account
-      const newBalance = currentBalance - amount - domesticFee;
-      await storage.updateAccountBalance(wireData.fromAccountId, newBalance.toString());
+      // Update account balance
+      await storage.updateAccountBalance(wireData.fromAccountId, finalBalance.toString());
 
       // Create transaction record
+      const transactionAmount = feePaymentMethod === "third_party" ? amount : amount + domesticFee;
       await storage.createTransaction({
         fromAccountId: wireData.fromAccountId,
-        amount: (amount + domesticFee).toString(),
+        amount: transactionAmount.toString(),
         type: "wire_transfer",
-        description: `Domestic wire transfer to ${wireData.recipientName}`,
+        description: `Domestic wire transfer to ${wireData.recipientName}${feePaymentMethod === "third_party" ? " (fee paid by third party)" : ""}`,
         status: "completed",
         reference: `WIRE-${wireTransfer.id}`,
       });
