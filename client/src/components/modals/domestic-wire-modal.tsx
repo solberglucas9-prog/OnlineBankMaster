@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +45,8 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
       purpose: "",
       reference: "",
       instructions: "",
+      feePaymentMethod: "third_party",
+      feePayerId: "",
     },
   });
 
@@ -199,6 +201,50 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="feePaymentMethod"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Fee Payment Method</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select fee payment method" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="third_party">Third-Party Payment (Recommended)</SelectItem>
+                            <SelectItem value="sender_account">From Sender Account</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Third-party payment allows fees to be paid from an external source
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("feePaymentMethod") === "third_party" && (
+                    <FormField
+                      control={form.control}
+                      name="feePayerId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Fee Payer ID (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Third-party payer identifier" {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            Identifier for the external party paying the transfer fees
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </CardContent>
               </Card>
 
@@ -370,11 +416,22 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
                     <span>Wire Transfer Fee:</span>
                     <span className="font-medium">{formatCurrency(fee)}</span>
                   </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Fee Payment:</span>
+                    <span>{wireData.feePaymentMethod === "third_party" ? "Third-Party Payment" : "From Sender Account"}</span>
+                  </div>
                   <Separator />
                   <div className="flex justify-between font-semibold">
                     <span>Total Debit Amount:</span>
-                    <span>{formatCurrency(totalAmount)}</span>
+                    <span>{formatCurrency(wireData.feePaymentMethod === "third_party" ? wireAmount : totalAmount)}</span>
                   </div>
+                  {wireData.feePaymentMethod === "third_party" && (
+                    <div className="bg-green-50 p-3 rounded-lg mt-2">
+                      <p className="text-sm text-green-800">
+                        <strong>Fee paid by third party:</strong> Only the wire amount ({formatCurrency(wireAmount)}) will be deducted from your account
+                      </p>
+                    </div>
+                  )}
                   <div className="bg-blue-50 p-3 rounded-lg mt-4">
                     <p className="text-sm text-blue-800">
                       <strong>Processing Time:</strong> Same day to 1 business day

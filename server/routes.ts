@@ -497,8 +497,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentBalance = parseFloat(account.balance);
-      if (currentBalance < amount + internationalFee) {
-        return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+      const feePaymentMethod = wireData.feePaymentMethod || "third_party";
+      let feePaymentResult = null;
+      let finalBalance = currentBalance;
+
+      // Process fee payment based on method
+      if (feePaymentMethod === "third_party") {
+        // Process fee through third-party payment provider
+        const paymentProvider = getThirdPartyPaymentProvider();
+        feePaymentResult = await paymentProvider.processPayment(
+          internationalFee,
+          "USD",
+          `International wire transfer fee for ${wireData.recipientName} (${wireData.currency})`
+        );
+
+        if (!feePaymentResult.success) {
+          return res.status(400).json({ 
+            message: "Third-party fee payment failed: " + (feePaymentResult.error || "Payment processing error")
+          });
+        }
+
+        // Only deduct wire amount from sender's account (fee paid by third party)
+        if (currentBalance < amount) {
+          return res.status(400).json({ message: "Insufficient funds for wire transfer amount" });
+        }
+        finalBalance = currentBalance - amount;
+      } else {
+        // Traditional method: deduct both amount and fee from sender's account
+        if (currentBalance < amount + internationalFee) {
+          return res.status(400).json({ message: "Insufficient funds for wire transfer and fees" });
+        }
+        finalBalance = currentBalance - amount - internationalFee;
       }
 
       // Create wire transfer record
@@ -520,21 +549,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         instructions: wireData.instructions,
         wireAmount: (amount * exchangeRate).toString(),
         fee: internationalFee.toString(),
+        feePaymentMethod,
+        feePayerId: feePaymentResult?.payerId,
+        feeTransactionId: feePaymentResult?.transactionId,
         exchangeRate: exchangeRate.toString(),
         status: "pending",
         estimatedArrival: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days
       });
 
-      // Deduct amount and fee from account
-      const newBalance = currentBalance - amount - internationalFee;
-      await storage.updateAccountBalance(wireData.fromAccountId, newBalance.toString());
+      // Update account balance
+      await storage.updateAccountBalance(wireData.fromAccountId, finalBalance.toString());
 
       // Create transaction record
+      const transactionAmount = feePaymentMethod === "third_party" ? amount : amount + internationalFee;
       await storage.createTransaction({
         fromAccountId: wireData.fromAccountId,
-        amount: (amount + internationalFee).toString(),
+        amount: transactionAmount.toString(),
         type: "wire_transfer",
-        description: `International wire transfer to ${wireData.recipientName} (${wireData.currency})`,
+        description: `International wire transfer to ${wireData.recipientName} (${wireData.currency})${feePaymentMethod === "third_party" ? " (fee paid by third party)" : ""}`,
         status: "completed",
         reference: `WIRE-${wireTransfer.id}`,
       });
