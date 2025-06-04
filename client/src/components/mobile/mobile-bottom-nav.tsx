@@ -39,9 +39,9 @@ export function MobileBottomNav() {
       badge: "2"
     },
     {
-      icon: Bitcoin,
-      label: "Crypto",
-      path: "/crypto",
+      icon: CreditCard,
+      label: "Cards",
+      path: "/cards",
       badge: null
     }
   ];

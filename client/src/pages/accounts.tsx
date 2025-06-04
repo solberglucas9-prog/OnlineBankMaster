@@ -44,8 +44,7 @@ export default function Accounts() {
   const handleCards = () => {
     setShowDetailsModal(false);
     setShowManageModal(false);
-    // For now, show an alert since cards functionality isn't implemented yet
-    alert('Debit card management coming soon!');
+    setLocation('/cards');
   };
 
   const getAccountIcon = (type: string) => {

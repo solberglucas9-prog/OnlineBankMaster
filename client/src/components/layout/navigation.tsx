@@ -28,6 +28,7 @@ export function Navigation() {
     { href: "/accounts", label: "Accounts" },
     { href: "/transfers", label: "Transfer" },
     { href: "/wire-transfers", label: "Wire Transfers" },
+    { href: "/cards", label: "Debit Cards" },
     { href: "/crypto", label: "Cryptocurrency" },
     { href: "/bills", label: "Pay Bills" },
     { href: "/statements", label: "Statements" },

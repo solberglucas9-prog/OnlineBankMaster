@@ -49,9 +49,9 @@ export function MobileDashboard() {
       color: "bg-green-500"
     },
     {
-      label: "Deposit",
-      icon: Plus,
-      action: () => alert("Mobile deposit coming soon!"),
+      label: "Cards",
+      icon: CreditCard,
+      action: () => setLocation("/cards"),
       color: "bg-purple-500"
     },
     {

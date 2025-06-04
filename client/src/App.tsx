@@ -14,6 +14,7 @@ import Bills from "@/pages/bills";
 import Statements from "@/pages/statements";
 import WireTransfers from "@/pages/wire-transfers";
 import Crypto from "@/pages/crypto";
+import Cards from "@/pages/cards";
 import Admin from "@/pages/admin";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -121,6 +122,12 @@ function Router() {
       <Route path="/crypto">
         <ProtectedRoute>
           <Crypto />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/cards">
+        <ProtectedRoute>
+          <Cards />
         </ProtectedRoute>
       </Route>
 
