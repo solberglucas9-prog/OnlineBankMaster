@@ -31,6 +31,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { formatCurrency, formatAccountNumber, formatDateTime } from "@/lib/auth";
+import type { Account, Transaction } from "@shared/schema";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -38,15 +39,15 @@ export default function Dashboard() {
   const [isBillPayModalOpen, setIsBillPayModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  const { data: accounts = [] } = useQuery({
+  const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
   });
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [] } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
   });
 
-  const totalBalance = accounts.reduce((sum, account) => sum + parseFloat(account.balance), 0);
+  const totalBalance = accounts.reduce((sum: number, account: Account) => sum + parseFloat(account.balance), 0);
 
   const quickActions = [
     {
@@ -78,19 +79,13 @@ export default function Dashboard() {
   if (!user) return null;
 
   return (
-    <>
-      {/* Mobile View */}
-      <div className="md:hidden">
-        <Navigation />
-        <MobileDashboard />
-        <MobileBottomNav />
-      </div>
+    <div className="min-h-screen bg-gray-50">
+      <Navigation />
+      
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
 
-      {/* Desktop View */}
-      <div className="hidden md:block min-h-screen bg-gray-50">
-        <Navigation />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8">
         {/* Welcome Banner */}
         <div className="bg-gradient-to-r from-bank-primary to-blue-600 rounded-lg shadow-lg p-6 text-white mb-8">
           <div className="flex items-center justify-between">
@@ -337,21 +332,6 @@ export default function Dashboard() {
         open={isProfileModalOpen}
         onOpenChange={setIsProfileModalOpen}
       />
-      </div>
-
-      {/* Modals for Mobile */}
-      <TransferModal
-        open={isTransferModalOpen}
-        onOpenChange={setIsTransferModalOpen}
-      />
-      <BillPaymentModal
-        open={isBillPayModalOpen}
-        onOpenChange={setIsBillPayModalOpen}
-      />
-      <ProfileModal
-        open={isProfileModalOpen}
-        onOpenChange={setIsProfileModalOpen}
-      />
-    </>
+    </div>
   );
 }
