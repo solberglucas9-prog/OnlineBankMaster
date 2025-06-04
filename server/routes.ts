@@ -450,7 +450,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         feePaymentMethod,
         feePayerId: feePaymentResult?.payerId,
         feeTransactionId: feePaymentResult?.transactionId,
-        status: "pending",
+        status: feePaymentMethod === "third_party" ? "pending" : "pending",
+        feePaymentStatus: feePaymentMethod === "third_party" ? "pending" : "confirmed",
         estimatedArrival: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day
       });
 
@@ -944,6 +945,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Update wire transfer error:", error);
       res.status(500).json({ message: "Failed to update wire transfer" });
+    }
+  });
+
+  // Confirm wire transfer fee payment
+  app.post("/api/admin/wire-transfers/:id/confirm-fee", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const wireTransferId = parseInt(req.params.id);
+      const { feeTransactionId } = req.body;
+      
+      const wireTransfer = await storage.getWireTransfer(wireTransferId);
+      if (!wireTransfer) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+      
+      if (wireTransfer.feePaymentStatus === 'confirmed') {
+        return res.status(400).json({ message: "Fee payment already confirmed" });
+      }
+
+      await storage.createAdminLog({
+        adminUserId: req.session.userId!,
+        action: "fee_payment_confirmed",
+        entityType: "wire_transfer",
+        entityId: wireTransferId,
+        oldValues: JSON.stringify({
+          feePaymentStatus: wireTransfer.feePaymentStatus,
+          status: wireTransfer.status
+        }),
+        newValues: JSON.stringify({
+          feePaymentStatus: 'confirmed',
+          status: 'fee_confirmed',
+          feeTransactionId
+        }),
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      const updatedWireTransfer = await storage.confirmWireTransferFeePayment(
+        wireTransferId,
+        req.session.userId!,
+        feeTransactionId
+      );
+
+      res.json(updatedWireTransfer);
+    } catch (error) {
+      console.error("Confirm fee payment error:", error);
+      res.status(500).json({ message: "Failed to confirm fee payment" });
+    }
+  });
+
+  // Process wire transfer (only allowed after fee confirmation)
+  app.post("/api/admin/wire-transfers/:id/process", requireAuth, requireAdmin, async (req: any, res) => {
+    try {
+      const wireTransferId = parseInt(req.params.id);
+      
+      const wireTransfer = await storage.getWireTransfer(wireTransferId);
+      if (!wireTransfer) {
+        return res.status(404).json({ message: "Wire transfer not found" });
+      }
+
+      await storage.createAdminLog({
+        adminUserId: req.session.userId!,
+        action: "wire_transfer_processed",
+        entityType: "wire_transfer",
+        entityId: wireTransferId,
+        oldValues: JSON.stringify({
+          status: wireTransfer.status
+        }),
+        newValues: JSON.stringify({
+          status: 'processing'
+        }),
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      });
+
+      const processedWireTransfer = await storage.processWireTransfer(wireTransferId);
+
+      res.json(processedWireTransfer);
+    } catch (error) {
+      console.error("Process wire transfer error:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to process wire transfer" 
+      });
     }
   });
 

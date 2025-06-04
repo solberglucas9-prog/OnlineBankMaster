@@ -16,7 +16,7 @@ import { formatCurrency, formatDate } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { adminUserUpdateSchema, adminWireTransferUpdateSchema, systemSettingUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type SystemSettingUpdateData, type SystemSetting, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
-import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter, Lock, Unlock, Settings } from "lucide-react";
+import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter, Lock, Unlock, Settings, Check, Play } from "lucide-react";
 
 export default function Admin() {
   const [selectedTab, setSelectedTab] = useState("users");
@@ -229,6 +229,43 @@ export default function Admin() {
       updateSettingMutation.mutate({
         key: selectedSetting.settingKey,
         value: data.settingValue,
+      });
+    }
+  };
+
+  // Wire transfer fee confirmation functions
+  const confirmFeePayment = async (wireTransferId: number) => {
+    try {
+      await apiRequest("POST", `/api/admin/wire-transfers/${wireTransferId}/confirm-fee`, {});
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/wire-transfers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      toast({
+        title: "Success",
+        description: "Wire transfer fee payment confirmed",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to confirm fee payment",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const processWireTransfer = async (wireTransferId: number) => {
+    try {
+      await apiRequest("POST", `/api/admin/wire-transfers/${wireTransferId}/process`, {});
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/wire-transfers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      toast({
+        title: "Success",
+        description: "Wire transfer processing initiated",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to process wire transfer",
+        variant: "destructive",
       });
     }
   };
@@ -496,6 +533,7 @@ export default function Admin() {
                     <TableHead>Amount</TableHead>
                     <TableHead>Recipient</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Fee Status</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
@@ -508,16 +546,51 @@ export default function Admin() {
                       <TableCell>{formatCurrency(wireTransfer.amount)}</TableCell>
                       <TableCell>{wireTransfer.recipientName}</TableCell>
                       <TableCell>{getStatusBadge(wireTransfer.status)}</TableCell>
+                      <TableCell>
+                        {wireTransfer.feePaymentStatus === 'confirmed' ? (
+                          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                            Fee Confirmed
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                            Fee Pending
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell>{formatDate(wireTransfer.createdAt)}</TableCell>
                       <TableCell>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openEditWireTransfer(wireTransfer)}
-                        >
-                          <Edit className="h-4 w-4 mr-1" />
-                          Edit
-                        </Button>
+                        <div className="flex space-x-2">
+                          {wireTransfer.feePaymentStatus === 'pending' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-green-600 border-green-300 hover:bg-green-50"
+                              onClick={() => confirmFeePayment(wireTransfer.id)}
+                            >
+                              <Check className="h-4 w-4 mr-1" />
+                              Confirm Fee
+                            </Button>
+                          )}
+                          {wireTransfer.feePaymentStatus === 'confirmed' && wireTransfer.status === 'fee_confirmed' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                              onClick={() => processWireTransfer(wireTransfer.id)}
+                            >
+                              <Play className="h-4 w-4 mr-1" />
+                              Process
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openEditWireTransfer(wireTransfer)}
+                          >
+                            <Edit className="h-4 w-4 mr-1" />
+                            Edit
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
