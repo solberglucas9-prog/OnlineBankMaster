@@ -4,6 +4,7 @@ import {
   transactions, 
   payees, 
   billPayments,
+  wireTransfers,
   type User, 
   type InsertUser,
   type Account,
@@ -14,6 +15,8 @@ import {
   type InsertPayee,
   type BillPayment,
   type InsertBillPayment,
+  type WireTransfer,
+  type InsertWireTransfer,
   type ProfileUpdateData
 } from "@shared/schema";
 import { db } from "./db";
@@ -49,6 +52,12 @@ export interface IStorage {
   // Bill payment methods
   getUserBillPayments(userId: number): Promise<BillPayment[]>;
   createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment>;
+
+  // Wire transfer methods
+  getUserWireTransfers(userId: number): Promise<WireTransfer[]>;
+  getWireTransfer(id: number): Promise<WireTransfer | undefined>;
+  createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer>;
+  updateWireTransferStatus(id: number, status: string, confirmationNumber?: string): Promise<WireTransfer>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -310,6 +319,50 @@ export class DatabaseStorage implements IStorage {
       .values(insertBillPayment)
       .returning();
     return billPayment;
+  }
+
+  // Wire transfer methods
+  async getUserWireTransfers(userId: number): Promise<WireTransfer[]> {
+    return await db
+      .select()
+      .from(wireTransfers)
+      .where(eq(wireTransfers.userId, userId))
+      .orderBy(desc(wireTransfers.createdAt));
+  }
+
+  async getWireTransfer(id: number): Promise<WireTransfer | undefined> {
+    const [wireTransfer] = await db
+      .select()
+      .from(wireTransfers)
+      .where(eq(wireTransfers.id, id));
+    return wireTransfer || undefined;
+  }
+
+  async createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer> {
+    const [wireTransfer] = await db
+      .insert(wireTransfers)
+      .values(insertWireTransfer)
+      .returning();
+    return wireTransfer;
+  }
+
+  async updateWireTransferStatus(id: number, status: string, confirmationNumber?: string): Promise<WireTransfer> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date(),
+      processedAt: status === 'completed' ? new Date() : undefined
+    };
+    
+    if (confirmationNumber) {
+      updateData.confirmationNumber = confirmationNumber;
+    }
+
+    const [wireTransfer] = await db
+      .update(wireTransfers)
+      .set(updateData)
+      .where(eq(wireTransfers.id, id))
+      .returning();
+    return wireTransfer;
   }
 }
 

@@ -8,6 +8,8 @@ import {
   billPaymentSchema, 
   profileUpdateSchema, 
   passwordUpdateSchema,
+  domesticWireSchema,
+  internationalWireSchema,
   insertUserSchema,
   insertPayeeSchema 
 } from "@shared/schema";
