@@ -457,6 +457,12 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+      
+      {/* Demo Video Modal */}
+      <DemoVideoModal 
+        isOpen={isDemoOpen} 
+        onClose={() => setIsDemoOpen(false)} 
+      />
     </div>
   );
 }
