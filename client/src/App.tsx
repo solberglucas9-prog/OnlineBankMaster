@@ -26,6 +26,7 @@ import Contact from "@/pages/support/contact";
 import Privacy from "@/pages/support/privacy";
 import Security from "@/pages/support/security";
 import { ProfileModal } from "@/components/modals/profile-modal";
+import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 
@@ -180,6 +181,7 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <Router />
+        <LiveChat />
       </TooltipProvider>
     </QueryClientProvider>
   );
