@@ -1,164 +1,199 @@
 import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Lock, Eye, Smartphone, AlertTriangle, CheckCircle } from "lucide-react";
+import { Shield, Lock, Eye, AlertTriangle, CheckCircle, Smartphone } from "lucide-react";
 
 export default function Security() {
+  const securityFeatures = [
+    {
+      icon: <Lock className="h-8 w-8" />,
+      title: "Bank-Level Encryption",
+      description: "256-bit SSL encryption protects all data transmission",
+      details: "Same security standards used by major financial institutions"
+    },
+    {
+      icon: <Smartphone className="h-8 w-8" />,
+      title: "Multi-Factor Authentication",
+      description: "Additional security layer for account access",
+      details: "SMS, email, and authenticator app options available"
+    },
+    {
+      icon: <Eye className="h-8 w-8" />,
+      title: "24/7 Fraud Monitoring",
+      description: "Real-time transaction monitoring and alerts",
+      details: "Advanced AI detects suspicious activity instantly"
+    },
+    {
+      icon: <Shield className="h-8 w-8" />,
+      title: "Zero Liability Protection",
+      description: "Full protection against unauthorized transactions",
+      details: "You're never responsible for fraudulent charges"
+    }
+  ];
+
+  const securityTips = [
+    "Never share your login credentials with anyone",
+    "Use strong, unique passwords for your account",
+    "Enable multi-factor authentication for extra security",
+    "Check your account statements regularly",
+    "Log out completely when using public computers",
+    "Keep your contact information updated for alerts",
+    "Report suspicious activity immediately",
+    "Use official bank apps and websites only"
+  ];
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
       <Navigation />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Security Center</h1>
+        <div className="text-center mb-16">
+          <h1 className="text-5xl font-bold text-gray-900 mb-6">Security & Protection</h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Your security is our top priority. Learn about our comprehensive protection measures and how to keep your account safe.
+            Your financial security is our top priority. Learn about the multiple layers of protection 
+            that keep your money and personal information safe.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-          <Card className="border-2 border-green-200 bg-green-50">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
+          {securityFeatures.map((feature, index) => (
+            <Card key={index} className="text-center hover:shadow-lg transition-shadow">
+              <CardContent className="pt-8">
+                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-white">
+                  {feature.icon}
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-3">{feature.title}</h3>
+                <p className="text-gray-600 text-sm mb-2">{feature.description}</p>
+                <p className="text-xs text-gray-500">{feature.details}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+          <Card className="p-8">
             <CardHeader>
-              <CardTitle className="flex items-center text-green-800">
-                <Shield className="h-6 w-6 mr-2" />
-                Bank-Level Security
+              <CardTitle className="text-2xl flex items-center">
+                <AlertTriangle className="h-6 w-6 mr-2 text-orange-600" />
+                Fraud Prevention
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start space-x-3">
-                <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-                <div>
-                  <p className="font-semibold">256-bit SSL Encryption</p>
-                  <p className="text-sm text-gray-600">All data transmitted between your device and our servers is encrypted</p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3">
-                <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-                <div>
-                  <p className="font-semibold">Multi-Factor Authentication</p>
-                  <p className="text-sm text-gray-600">Additional verification layers protect your account access</p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-3">
-                <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
-                <div>
-                  <p className="font-semibold">24/7 Fraud Monitoring</p>
-                  <p className="text-sm text-gray-600">Advanced AI systems monitor for suspicious activity around the clock</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-2 border-orange-200 bg-orange-50">
-            <CardHeader>
-              <CardTitle className="flex items-center text-orange-800">
-                <AlertTriangle className="h-6 w-6 mr-2" />
-                Security Alerts
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <p className="font-semibold text-orange-800">Stay Protected:</p>
-                <ul className="space-y-2 text-sm">
-                  <li>• Never share your login credentials with anyone</li>
-                  <li>• Always log out when using public computers</li>
-                  <li>• Report suspicious emails or texts immediately</li>
-                  <li>• Enable account notifications for all transactions</li>
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-2">How We Protect You</h4>
+                <ul className="space-y-2 text-gray-600">
+                  <li>• Real-time transaction monitoring</li>
+                  <li>• Machine learning fraud detection</li>
+                  <li>• Instant account alerts via SMS and email</li>
+                  <li>• Automatic card blocking for suspicious activity</li>
+                  <li>• Chip and PIN technology for card transactions</li>
                 </ul>
-                <p className="text-sm text-orange-700 mt-4">
-                  Report fraud immediately: <strong>1-800-FRAUD</strong>
+              </div>
+              <div className="bg-orange-50 p-4 rounded-lg">
+                <h5 className="font-semibold text-orange-900 mb-2">Report Fraud Immediately</h5>
+                <p className="text-orange-800 text-sm">
+                  If you notice any unauthorized activity, call our fraud hotline at 1-800-FRAUD-99 
+                  or report it through your online account.
                 </p>
               </div>
             </CardContent>
           </Card>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <Card>
+          <Card className="p-8">
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <Lock className="h-6 w-6 mr-2 text-blue-600" />
-                Account Protection
-              </CardTitle>
+              <CardTitle className="text-2xl">Security Best Practices</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-3 text-sm">
-                <li>• Strong password requirements</li>
-                <li>• Automatic session timeouts</li>
-                <li>• Login attempt monitoring</li>
-                <li>• Device registration and recognition</li>
-                <li>• Real-time fraud detection</li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Smartphone className="h-6 w-6 mr-2 text-green-600" />
-                Mobile Security
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3 text-sm">
-                <li>• Biometric authentication support</li>
-                <li>• App-specific PIN protection</li>
-                <li>• Automatic app locking</li>
-                <li>• Secure mobile check deposits</li>
-                <li>• Push notification alerts</li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Eye className="h-6 w-6 mr-2 text-purple-600" />
-                Privacy Protection
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3 text-sm">
-                <li>• Data encryption at rest</li>
-                <li>• Secure data transmission</li>
-                <li>• Limited employee access</li>
-                <li>• Regular security audits</li>
-                <li>• GDPR compliance</li>
+              <ul className="space-y-3">
+                {securityTips.map((tip, index) => (
+                  <li key={index} className="flex items-start">
+                    <CheckCircle className="h-5 w-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-600 text-sm">{tip}</span>
+                  </li>
+                ))}
               </ul>
             </CardContent>
           </Card>
         </div>
 
-        <Card>
+        <Card className="mb-16">
           <CardHeader>
-            <CardTitle>Security Best Practices</CardTitle>
+            <CardTitle className="text-3xl text-center">Data Protection & Privacy</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Shield className="h-8 w-8 text-green-600" />
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">FDIC Insured</h4>
+                <p className="text-gray-600 text-sm">
+                  Your deposits are protected up to $250,000 per depositor through our partner banks.
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Lock className="h-8 w-8 text-blue-600" />
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Data Encryption</h4>
+                <p className="text-gray-600 text-sm">
+                  All personal information is encrypted both in transit and at rest using industry standards.
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Eye className="h-8 w-8 text-purple-600" />
+                </div>
+                <h4 className="font-semibold text-gray-900 mb-2">Privacy Controls</h4>
+                <p className="text-gray-600 text-sm">
+                  You control how your information is used with granular privacy settings.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="mb-16">
+          <CardHeader>
+            <CardTitle className="text-3xl text-center">Account Security Features</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div>
-                <h3 className="font-semibold text-lg mb-4 text-green-600">What We Do</h3>
-                <ul className="space-y-2 text-sm">
-                  <li>• Monitor your accounts 24/7 for suspicious activity</li>
-                  <li>• Use advanced encryption to protect your data</li>
-                  <li>• Require strong authentication for account access</li>
-                  <li>• Regularly update our security systems</li>
-                  <li>• Train our staff on security protocols</li>
-                  <li>• Comply with all banking regulations</li>
+                <h4 className="font-semibold text-gray-900 mb-4">Login Security</h4>
+                <ul className="space-y-2 text-gray-600">
+                  <li>• Secure password requirements</li>
+                  <li>• Account lockout after failed attempts</li>
+                  <li>• Session timeout for inactivity</li>
+                  <li>• Device recognition and alerts</li>
+                  <li>• Secure logout from all devices</li>
                 </ul>
               </div>
               <div>
-                <h3 className="font-semibold text-lg mb-4 text-blue-600">What You Can Do</h3>
-                <ul className="space-y-2 text-sm">
-                  <li>• Use strong, unique passwords</li>
-                  <li>• Enable two-factor authentication</li>
-                  <li>• Keep your contact information updated</li>
-                  <li>• Review account statements regularly</li>
-                  <li>• Report suspicious activity immediately</li>
-                  <li>• Keep your devices and browsers updated</li>
+                <h4 className="font-semibold text-gray-900 mb-4">Transaction Security</h4>
+                <ul className="space-y-2 text-gray-600">
+                  <li>• Transaction limits and controls</li>
+                  <li>• Verification for large transfers</li>
+                  <li>• Real-time transaction alerts</li>
+                  <li>• Secure wire transfer process</li>
+                  <li>• Instant card freeze/unfreeze</li>
                 </ul>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        <div className="bg-gradient-to-r from-red-600 to-orange-600 rounded-3xl p-12 text-center text-white">
+          <h2 className="text-3xl font-bold mb-4">Stay Vigilant Against Fraud</h2>
+          <p className="text-xl mb-8 opacity-90">
+            We'll never ask for your login credentials via email or phone. 
+            If someone contacts you claiming to be from Capital Bankers, verify their identity by calling us directly.
+          </p>
+          <div className="bg-white bg-opacity-20 rounded-2xl p-6 max-w-md mx-auto">
+            <h3 className="font-semibold mb-2">Emergency Fraud Hotline</h3>
+            <p className="text-2xl font-bold">1-800-FRAUD-99</p>
+            <p className="text-sm opacity-90">Available 24/7</p>
+          </div>
+        </div>
       </div>
     </div>
   );
