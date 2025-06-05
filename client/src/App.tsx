@@ -22,6 +22,9 @@ import BusinessBanking from "@/pages/products/business";
 import CreditCards from "@/pages/products/cards";
 import Investments from "@/pages/products/investments";
 import About from "@/pages/company/about";
+import Careers from "@/pages/company/careers";
+import Press from "@/pages/company/press";
+import Blog from "@/pages/company/blog";
 import Contact from "@/pages/support/contact";
 import Privacy from "@/pages/support/privacy";
 import Security from "@/pages/support/security";
@@ -165,6 +168,9 @@ function Router() {
       <Route path="/products/cards" component={CreditCards} />
       <Route path="/products/investments" component={Investments} />
       <Route path="/company/about" component={About} />
+      <Route path="/company/careers" component={Careers} />
+      <Route path="/company/press" component={Press} />
+      <Route path="/company/blog" component={Blog} />
       <Route path="/support/contact" component={Contact} />
       <Route path="/support/privacy" component={Privacy} />
       <Route path="/support/security" component={Security} />
