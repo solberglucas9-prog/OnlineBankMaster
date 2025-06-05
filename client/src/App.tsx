@@ -17,6 +17,14 @@ import WireTransfers from "@/pages/wire-transfers";
 import Crypto from "@/pages/crypto";
 import Cards from "@/pages/cards";
 import Admin from "@/pages/admin";
+import PersonalBanking from "@/pages/products/personal";
+import BusinessBanking from "@/pages/products/business";
+import CreditCards from "@/pages/products/cards";
+import Investments from "@/pages/products/investments";
+import About from "@/pages/company/about";
+import Contact from "@/pages/support/contact";
+import Privacy from "@/pages/support/privacy";
+import Security from "@/pages/support/security";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
@@ -150,7 +158,15 @@ function Router() {
         </ProtectedRoute>
       </Route>
 
-
+      {/* Public footer pages */}
+      <Route path="/products/personal" component={PersonalBanking} />
+      <Route path="/products/business" component={BusinessBanking} />
+      <Route path="/products/cards" component={CreditCards} />
+      <Route path="/products/investments" component={Investments} />
+      <Route path="/company/about" component={About} />
+      <Route path="/support/contact" component={Contact} />
+      <Route path="/support/privacy" component={Privacy} />
+      <Route path="/support/security" component={Security} />
 
       {/* 404 fallback */}
       <Route component={NotFound} />
