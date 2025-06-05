@@ -8,6 +8,8 @@ import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
 import { TransferModal } from "@/components/modals/transfer-modal";
 import { BillPaymentModal } from "@/components/modals/bill-payment-modal";
 import { ProfileModal } from "@/components/modals/profile-modal";
+import { ZelleDepositModal } from "@/components/modals/zelle-deposit-modal";
+import { PayPalDepositModal } from "@/components/modals/paypal-deposit-modal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,6 +39,7 @@ import {
   Star,
   ArrowUpRight,
   ArrowDownRight,
+  Smartphone,
 } from "lucide-react";
 import { formatCurrency, formatAccountNumber, formatDateTime } from "@/lib/auth";
 import type { Account, Transaction } from "@shared/schema";
@@ -46,6 +49,8 @@ export default function Dashboard() {
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isBillPayModalOpen, setIsBillPayModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isZelleModalOpen, setIsZelleModalOpen] = useState(false);
+  const [isPayPalModalOpen, setIsPayPalModalOpen] = useState(false);
 
   const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -81,6 +86,18 @@ export default function Dashboard() {
       title: "Settings",
       description: "Account settings",
       onClick: () => setIsProfileModalOpen(true),
+    },
+    {
+      icon: Smartphone,
+      title: "Zelle Deposit",
+      description: "Fast transfer",
+      onClick: () => setIsZelleModalOpen(true),
+    },
+    {
+      icon: CreditCard,
+      title: "PayPal Deposit",
+      description: "Quick funding",
+      onClick: () => setIsPayPalModalOpen(true),
     },
   ];
 

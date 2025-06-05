@@ -18,7 +18,10 @@ import {
   thirdPartyPaymentNoticeSchema,
   adminNoticeUpdateSchema,
   insertUserSchema,
-  insertPayeeSchema 
+  insertPayeeSchema,
+  zelleDepositSchema,
+  paypalDepositSchema,
+  paymentProviderSchema
 } from "@shared/schema";
 import { nanoid } from "nanoid";
 import { getThirdPartyPaymentProvider } from "./third-party-payment";
@@ -814,6 +817,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Authorization check failed" });
     });
   }
+
+  // Payment Provider Routes
+  app.get("/api/payment-providers", requireAuth, async (req, res) => {
+    try {
+      const providers = await storage.getPaymentProviders(true); // Only active providers
+      res.json(providers);
+    } catch (error) {
+      console.error("Get payment providers error:", error);
+      res.status(500).json({ message: "Failed to get payment providers" });
+    }
+  });
+
+  app.get("/api/payment-providers/:type", requireAuth, async (req, res) => {
+    try {
+      const provider = await storage.getPaymentProviderByType(req.params.type);
+      if (!provider) {
+        return res.status(404).json({ message: "Payment provider not found" });
+      }
+      res.json(provider);
+    } catch (error) {
+      console.error("Get payment provider error:", error);
+      res.status(500).json({ message: "Failed to get payment provider" });
+    }
+  });
+
+  // Zelle Deposit Route
+  app.post("/api/payment/zelle/deposit", requireAuth, async (req, res) => {
+    try {
+      const depositData = zelleDepositSchema.parse(req.body);
+      const userId = req.session.userId!;
+
+      // Get Zelle provider
+      const provider = await storage.getPaymentProviderByType('zelle');
+      if (!provider || !provider.isActive) {
+        return res.status(400).json({ message: "Zelle deposits are currently unavailable" });
+      }
+
+      // Validate amount limits
+      const amount = parseFloat(depositData.amount);
+      if (amount < parseFloat(provider.minDeposit) || amount > parseFloat(provider.maxDeposit)) {
+        return res.status(400).json({ 
+          message: `Amount must be between $${provider.minDeposit} and $${provider.maxDeposit}` 
+        });
+      }
+
+      // Create payment transaction
+      const transaction = await storage.createPaymentTransaction({
+        userId,
+        accountId: depositData.accountId,
+        providerId: provider.id,
+        providerType: 'zelle',
+        transactionType: 'deposit',
+        amount: depositData.amount,
+        processingFee: provider.processingFee,
+        senderEmail: depositData.senderEmail,
+        senderPhone: depositData.senderPhone,
+        status: 'pending'
+      });
+
+      res.json({ 
+        message: "Zelle deposit submitted successfully", 
+        transactionId: transaction.id 
+      });
+    } catch (error) {
+      console.error("Zelle deposit error:", error);
+      res.status(500).json({ message: "Failed to process Zelle deposit" });
+    }
+  });
+
+  // PayPal Deposit Route
+  app.post("/api/payment/paypal/deposit", requireAuth, async (req, res) => {
+    try {
+      const depositData = paypalDepositSchema.parse(req.body);
+      const userId = req.session.userId!;
+
+      // Get PayPal provider
+      const provider = await storage.getPaymentProviderByType('paypal');
+      if (!provider || !provider.isActive) {
+        return res.status(400).json({ message: "PayPal deposits are currently unavailable" });
+      }
+
+      // Validate amount limits
+      const amount = parseFloat(depositData.amount);
+      if (amount < parseFloat(provider.minDeposit) || amount > parseFloat(provider.maxDeposit)) {
+        return res.status(400).json({ 
+          message: `Amount must be between $${provider.minDeposit} and $${provider.maxDeposit}` 
+        });
+      }
+
+      // Create payment transaction
+      const transaction = await storage.createPaymentTransaction({
+        userId,
+        accountId: depositData.accountId,
+        providerId: provider.id,
+        providerType: 'paypal',
+        transactionType: 'deposit',
+        amount: depositData.amount,
+        processingFee: provider.processingFee,
+        senderEmail: depositData.senderEmail,
+        status: 'pending'
+      });
+
+      res.json({ 
+        message: "PayPal deposit submitted successfully", 
+        transactionId: transaction.id 
+      });
+    } catch (error) {
+      console.error("PayPal deposit error:", error);
+      res.status(500).json({ message: "Failed to process PayPal deposit" });
+    }
+  });
+
+  // Payment Transactions Route
+  app.get("/api/payment-transactions", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const transactions = await storage.getUserPaymentTransactions(userId, limit, offset);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get payment transactions error:", error);
+      res.status(500).json({ message: "Failed to get payment transactions" });
+    }
+  });
 
   // Admin API routes
   app.get("/api/admin/users", requireAuth, requireAdmin, async (req, res) => {
