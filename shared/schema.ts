@@ -483,6 +483,34 @@ export const adminUserUpdateSchema = z.object({
   role: z.enum(["user", "admin", "super_admin"]),
 });
 
+// Zelle and PayPal Schemas
+export const zelleDepositSchema = z.object({
+  accountId: z.number(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  senderEmail: z.string().email("Valid email required").optional(),
+  senderPhone: z.string().optional(),
+});
+
+export const paypalDepositSchema = z.object({
+  accountId: z.number(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  senderEmail: z.string().email("Valid email required"),
+});
+
+export const paymentProviderSchema = z.object({
+  providerType: z.enum(["zelle", "paypal"]),
+  providerName: z.string().min(1, "Provider name is required"),
+  depositEmail: z.string().email("Valid email required").optional(),
+  depositPhone: z.string().optional(),
+  paypalClientId: z.string().optional(),
+  paypalClientSecret: z.string().optional(),
+  isActive: z.boolean().default(true),
+  minDeposit: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  maxDeposit: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount format"),
+  processingFee: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid fee format"),
+  instructions: z.string().optional(),
+});
+
 export const adminTransactionUpdateSchema = z.object({
   transactionId: z.number(),
   status: z.enum(["pending", "completed", "failed"]),
@@ -563,6 +591,15 @@ export type InsertCryptoTransaction = z.infer<typeof insertCryptoTransactionSche
 export type CryptoTransaction = typeof cryptoTransactions.$inferSelect;
 export type CryptoDepositData = z.infer<typeof cryptoDepositSchema>;
 export type CryptoWithdrawalData = z.infer<typeof cryptoWithdrawalSchema>;
+
+// Payment Provider Types
+export type PaymentProvider = typeof paymentProviders.$inferSelect;
+export type InsertPaymentProvider = typeof paymentProviders.$inferInsert;
+export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
+export type InsertPaymentTransaction = typeof paymentTransactions.$inferInsert;
+export type ZelleDepositData = z.infer<typeof zelleDepositSchema>;
+export type PaypalDepositData = z.infer<typeof paypalDepositSchema>;
+export type PaymentProviderData = z.infer<typeof paymentProviderSchema>;
 
 // Admin Types
 export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;

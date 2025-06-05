@@ -10,6 +10,8 @@ import {
   adminLogs,
   thirdPartyPaymentNotices,
   systemSettings,
+  paymentProviders,
+  paymentTransactions,
   type User, 
   type InsertUser,
   type Account,
@@ -32,7 +34,11 @@ import {
   type InsertThirdPartyPaymentNotice,
   type SystemSetting,
   type InsertSystemSetting,
-  type ProfileUpdateData
+  type ProfileUpdateData,
+  type PaymentProvider,
+  type InsertPaymentProvider,
+  type PaymentTransaction,
+  type InsertPaymentTransaction
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte } from "drizzle-orm";
@@ -119,6 +125,20 @@ export interface IStorage {
   getSystemSetting(key: string): Promise<SystemSetting | undefined>;
   updateSystemSetting(key: string, value: string, updatedBy: number): Promise<SystemSetting>;
   createSystemSetting(insertSetting: InsertSystemSetting): Promise<SystemSetting>;
+
+  // Payment provider methods
+  getPaymentProviders(isActive?: boolean): Promise<PaymentProvider[]>;
+  getPaymentProvider(id: number): Promise<PaymentProvider | undefined>;
+  getPaymentProviderByType(providerType: string): Promise<PaymentProvider | undefined>;
+  createPaymentProvider(insertProvider: InsertPaymentProvider): Promise<PaymentProvider>;
+  updatePaymentProvider(id: number, updateData: Partial<InsertPaymentProvider>): Promise<PaymentProvider>;
+  
+  // Payment transaction methods
+  getUserPaymentTransactions(userId: number, limit?: number, offset?: number): Promise<PaymentTransaction[]>;
+  getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined>;
+  createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction>;
+  updatePaymentTransactionStatus(id: number, status: string, providerTransactionId?: string, adminNotes?: string): Promise<PaymentTransaction>;
+  getAllPaymentTransactions(limit?: number, offset?: number): Promise<PaymentTransaction[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -756,6 +776,106 @@ export class DatabaseStorage implements IStorage {
       .values(insertSetting)
       .returning();
     return setting;
+  }
+
+  // Payment provider methods
+  async getPaymentProviders(isActive?: boolean): Promise<PaymentProvider[]> {
+    let query = db.select().from(paymentProviders);
+    
+    if (isActive !== undefined) {
+      query = query.where(eq(paymentProviders.isActive, isActive));
+    }
+    
+    return await query.orderBy(paymentProviders.providerType, paymentProviders.providerName);
+  }
+
+  async getPaymentProvider(id: number): Promise<PaymentProvider | undefined> {
+    const [provider] = await db.select().from(paymentProviders).where(eq(paymentProviders.id, id));
+    return provider || undefined;
+  }
+
+  async getPaymentProviderByType(providerType: string): Promise<PaymentProvider | undefined> {
+    const [provider] = await db
+      .select()
+      .from(paymentProviders)
+      .where(and(eq(paymentProviders.providerType, providerType), eq(paymentProviders.isActive, true)));
+    return provider || undefined;
+  }
+
+  async createPaymentProvider(insertProvider: InsertPaymentProvider): Promise<PaymentProvider> {
+    const [provider] = await db
+      .insert(paymentProviders)
+      .values(insertProvider)
+      .returning();
+    return provider;
+  }
+
+  async updatePaymentProvider(id: number, updateData: Partial<InsertPaymentProvider>): Promise<PaymentProvider> {
+    const [provider] = await db
+      .update(paymentProviders)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(paymentProviders.id, id))
+      .returning();
+    return provider;
+  }
+
+  // Payment transaction methods
+  async getUserPaymentTransactions(userId: number, limit = 50, offset = 0): Promise<PaymentTransaction[]> {
+    return await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId))
+      .orderBy(desc(paymentTransactions.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getPaymentTransaction(id: number): Promise<PaymentTransaction | undefined> {
+    const [transaction] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, id));
+    return transaction || undefined;
+  }
+
+  async createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
+    const [transaction] = await db
+      .insert(paymentTransactions)
+      .values(insertTransaction)
+      .returning();
+    return transaction;
+  }
+
+  async updatePaymentTransactionStatus(id: number, status: string, providerTransactionId?: string, adminNotes?: string): Promise<PaymentTransaction> {
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date()
+    };
+    
+    if (providerTransactionId) {
+      updateData.providerTransactionId = providerTransactionId;
+    }
+    
+    if (adminNotes) {
+      updateData.adminNotes = adminNotes;
+    }
+    
+    if (status === 'completed') {
+      updateData.completedAt = new Date();
+    }
+
+    const [transaction] = await db
+      .update(paymentTransactions)
+      .set(updateData)
+      .where(eq(paymentTransactions.id, id))
+      .returning();
+    return transaction;
+  }
+
+  async getAllPaymentTransactions(limit = 50, offset = 0): Promise<PaymentTransaction[]> {
+    return await db
+      .select()
+      .from(paymentTransactions)
+      .orderBy(desc(paymentTransactions.createdAt))
+      .limit(limit)
+      .offset(offset);
   }
 }
 
