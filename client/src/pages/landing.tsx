@@ -59,7 +59,7 @@ export default function Landing() {
       role: "Small Business Owner",
       location: "New York, NY",
       rating: 5,
-      text: "CapBankers has transformed how I manage my business finances. The mobile app is incredibly intuitive, and their customer support is outstanding. I've saved hours each week on banking tasks.",
+      text: "Capital Bankers has transformed how I manage my business finances. The mobile app is incredibly intuitive, and their customer support is outstanding. I've saved hours each week on banking tasks.",
       date: "December 2024",
       verified: true,
     },
@@ -86,7 +86,7 @@ export default function Landing() {
       role: "Freelance Designer",
       location: "Los Angeles, CA",
       rating: 5,
-      text: "Managing multiple client payments used to be a nightmare. CapBankers' business tools and instant notifications have streamlined everything. Game changer for freelancers.",
+      text: "Managing multiple client payments used to be a nightmare. Capital Bankers' business tools and instant notifications have streamlined everything. Game changer for freelancers.",
       date: "November 2024",
       verified: true,
     },
@@ -128,7 +128,7 @@ export default function Landing() {
                 <Wallet className="h-6 w-6 text-white" />
               </div>
               <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                CapBankers
+                Capital Bankers
               </span>
             </div>
             <div className="flex items-center space-x-4">
@@ -266,7 +266,7 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
-              Why Choose <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">CapBankers</span>
+              Why Choose <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Capital Bankers</span>
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
               Built for the modern world with cutting-edge technology and user-centric design
@@ -301,7 +301,7 @@ export default function Landing() {
               Trusted by <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Millions</span>
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              See what our customers are saying about their CapBankers experience
+              See what our customers are saying about their Capital Bankers experience
             </p>
           </div>
 
@@ -358,7 +358,7 @@ export default function Landing() {
             Ready to Transform Your Banking?
           </h2>
           <p className="text-xl text-blue-100 mb-8 leading-relaxed">
-            Join millions of satisfied customers and experience the future of banking with CapBankers today. 
+            Join millions of satisfied customers and experience the future of banking with Capital Bankers today. 
             Get started in minutes with our simple onboarding process.
           </p>
           
@@ -401,10 +401,13 @@ export default function Landing() {
                 <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
                   <Wallet className="h-6 w-6 text-white" />
                 </div>
-                <span className="text-2xl font-bold">CapBankers</span>
+                <span className="text-2xl font-bold">Capital Bankers</span>
               </div>
               <p className="text-gray-400">
                 The future of banking, designed for you.
+              </p>
+              <p className="text-xs text-gray-500 mt-2">
+                In partnership with Capital One, Bank of America, Chase & trusted financial institutions
               </p>
             </div>
             
@@ -440,7 +443,7 @@ export default function Landing() {
           </div>
           
           <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
-            <p>&copy; 2024 CapBankers. All rights reserved.</p>
+            <p>&copy; 2024 Capital Bankers. All rights reserved.</p>
           </div>
         </div>
       </footer>
