@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import bcrypt from "bcrypt";
+import { aiAssistant } from "./ai-assistant";
 import { 
   loginSchema, 
   transferSchema, 
@@ -1435,6 +1436,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating system setting:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // AI Chat Assistant endpoint
+  app.post("/api/chat/ai-assistant", async (req, res) => {
+    try {
+      const { message, conversationHistory = [] } = req.body;
+      
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ message: "Message is required" });
+      }
+      
+      // Process the message with AI assistant
+      const response = await aiAssistant.processMessage(message, conversationHistory);
+      const quickResponses = aiAssistant.generateQuickResponses(message);
+      const sentiment = await aiAssistant.analyzeCustomerSentiment(message);
+      
+      res.json({
+        response,
+        quickResponses,
+        sentiment,
+        timestamp: new Date().toISOString()
+      });
+      
+    } catch (error) {
+      console.error("Error processing AI chat message:", error);
+      res.status(500).json({ message: "Failed to process message" });
     }
   });
 

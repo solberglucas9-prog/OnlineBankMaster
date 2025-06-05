@@ -17,13 +17,18 @@ export function LiveChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: "Hello! Welcome to Capital Bankers. I'm here to help you with any questions about our banking services. How can I assist you today?",
+      text: "Hello! I'm your AI financial assistant at Capital Bankers. How can I help you with your banking needs today?",
       sender: 'agent',
       timestamp: new Date()
     }
   ]);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [quickResponses, setQuickResponses] = useState<string[]>([
+    "Tell me about your services",
+    "I want to open an account",
+    "Help with transfers"
+  ]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -34,14 +39,7 @@ export function LiveChat() {
     scrollToBottom();
   }, [messages]);
 
-  const quickResponses = [
-    "What are your account types?",
-    "How do I apply for a credit card?",
-    "What are your business hours?",
-    "How do I reset my password?",
-    "What are your fees?",
-    "How do I contact support?"
-  ];
+
 
   const autoResponses: Record<string, string> = {
     "account types": "We offer checking accounts, savings accounts, business accounts, and investment accounts. All with competitive rates and no hidden fees.",
