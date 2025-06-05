@@ -415,6 +415,14 @@ export default function Dashboard() {
         open={isProfileModalOpen}
         onOpenChange={setIsProfileModalOpen}
       />
+      <ZelleDepositModal
+        isOpen={isZelleModalOpen}
+        onClose={() => setIsZelleModalOpen(false)}
+      />
+      <PayPalDepositModal
+        isOpen={isPayPalModalOpen}
+        onClose={() => setIsPayPalModalOpen(false)}
+      />
     </div>
   );
 }
