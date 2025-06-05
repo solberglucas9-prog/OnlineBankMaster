@@ -112,11 +112,12 @@ export function LiveChat() {
       <Button
         onClick={() => setIsOpen(true)}
         className={cn(
-          "fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full shadow-lg transition-all duration-300",
+          "fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg transition-all duration-300",
           "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700",
           "hover:scale-110 active:scale-95",
           isOpen && "hidden"
         )}
+        style={{ zIndex: 9999 }}
         aria-label="Open live chat"
       >
         <MessageCircle className="h-6 w-6" />
@@ -124,7 +125,7 @@ export function LiveChat() {
 
       {/* Chat Modal */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] h-[500px] shadow-2xl rounded-lg overflow-hidden">
+        <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100vw-2rem)] h-[500px] shadow-2xl rounded-lg overflow-hidden" style={{ zIndex: 9999 }}>
           <Card className="h-full flex flex-col border-0">
             {/* Header */}
             <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 flex-shrink-0">
