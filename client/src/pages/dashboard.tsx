@@ -29,6 +29,14 @@ import {
   TrendingDown,
   Shield,
   AlertTriangle,
+  Eye,
+  BarChart3,
+  Activity,
+  Globe,
+  Zap,
+  Star,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react";
 import { formatCurrency, formatAccountNumber, formatDateTime } from "@/lib/auth";
 import type { Account, Transaction } from "@shared/schema";
@@ -79,237 +87,295 @@ export default function Dashboard() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
       <Navigation />
       
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8">
-        {/* Welcome Banner */}
-        <div className="bg-gradient-to-r from-bank-primary to-blue-600 rounded-lg shadow-lg p-6 text-white mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">Welcome back, {user.firstName}!</h1>
-              <p className="text-blue-100 mt-1">Here's your account overview for today</p>
+        {/* Advanced Welcome Section */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 rounded-3xl shadow-2xl p-8 text-white mb-8">
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20"></div>
+            <div className="absolute top-0 left-0 w-96 h-96 bg-blue-400/10 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+            <div className="absolute bottom-0 right-0 w-80 h-80 bg-purple-400/10 rounded-full translate-x-1/2 translate-y-1/2"></div>
+          </div>
+          <div className="relative z-10">
+            <div className="flex items-start justify-between mb-8">
+              <div className="flex items-center space-x-6">
+                <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-3xl flex items-center justify-center shadow-lg">
+                  <Star className="h-10 w-10 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-4xl font-bold bg-gradient-to-r from-white via-blue-100 to-purple-100 bg-clip-text text-transparent mb-2">
+                    Welcome back, {user.firstName}!
+                  </h1>
+                  <p className="text-blue-200 text-lg flex items-center">
+                    <Activity className="h-5 w-5 mr-2" />
+                    Your financial dashboard overview
+                  </p>
+                </div>
+              </div>
+              <div className="text-right bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <p className="text-blue-200 text-sm flex items-center justify-end mb-2">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Total Portfolio Value
+                </p>
+                <p className="text-5xl font-bold mb-3">{formatCurrency(totalBalance)}</p>
+                <div className="flex items-center justify-end text-green-400">
+                  <TrendingUp className="h-5 w-5 mr-2" />
+                  <span className="text-lg font-semibold">+2.5% this month</span>
+                </div>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-blue-100 text-sm">Total Balance</p>
-              <p className="text-3xl font-bold">{formatCurrency(totalBalance)}</p>
+            
+            {/* Advanced Quick Stats */}
+            <div className="grid grid-cols-3 gap-6">
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition-all duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
+                    <Wallet className="h-6 w-6 text-blue-300" />
+                  </div>
+                  <div className="text-right">
+                    <p className="text-blue-200 text-sm font-medium">Active Accounts</p>
+                    <p className="text-3xl font-bold">{accounts.filter(a => a.isActive).length}</p>
+                  </div>
+                </div>
+                <div className="h-1 bg-blue-500/20 rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-400 rounded-full w-3/4"></div>
+                </div>
+              </div>
+              
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition-all duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
+                    <BarChart3 className="h-6 w-6 text-green-300" />
+                  </div>
+                  <div className="text-right">
+                    <p className="text-blue-200 text-sm font-medium">This Month</p>
+                    <p className="text-3xl font-bold">{transactions.length}</p>
+                  </div>
+                </div>
+                <div className="h-1 bg-green-500/20 rounded-full overflow-hidden">
+                  <div className="h-full bg-green-400 rounded-full w-4/5"></div>
+                </div>
+              </div>
+              
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition-all duration-300">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center">
+                    <Shield className="h-6 w-6 text-emerald-300" />
+                  </div>
+                  <div className="text-right">
+                    <p className="text-blue-200 text-sm font-medium">Security Status</p>
+                    <p className="text-2xl font-bold text-emerald-400">Protected</p>
+                  </div>
+                </div>
+                <div className="h-1 bg-emerald-500/20 rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-400 rounded-full w-full"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        {/* Enhanced Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           {quickActions.map((action, index) => {
-            const ActionComponent = action.href ? Link : 'button';
-            const actionProps = action.href 
-              ? { href: action.href }
-              : { onClick: action.onClick };
+            const content = (
+              <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 bg-gradient-to-br from-white via-gray-50 to-blue-50 border-0 shadow-lg hover:shadow-blue-500/10">
+                <CardContent className="p-8 text-center relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <ArrowUpRight className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div className="relative z-10">
+                    <div className="w-16 h-16 bg-gradient-to-br from-blue-500 via-purple-600 to-pink-600 rounded-3xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
+                      <action.icon className="text-white h-8 w-8" />
+                    </div>
+                    <p className="font-bold text-gray-900 mb-2 text-lg">{action.title}</p>
+                    <p className="text-sm text-gray-600 mb-4">{action.description}</p>
+                    <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
 
-            return (
-              <ActionComponent key={index} {...actionProps}>
-                <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                  <CardContent className="p-4 text-center">
-                    <action.icon className="text-bank-primary text-2xl mb-2 mx-auto" />
-                    <p className="font-medium text-gray-900">{action.title}</p>
-                    <p className="text-sm text-gray-500">{action.description}</p>
-                  </CardContent>
-                </Card>
-              </ActionComponent>
+            return action.href ? (
+              <Link key={index} href={action.href}>
+                {content}
+              </Link>
+            ) : (
+              <button key={index} onClick={action.onClick} className="text-left">
+                {content}
+              </button>
             );
           })}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Account Summary */}
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Account Summary</h2>
+          <div className="lg:col-span-2 space-y-8">
+            {/* Enhanced Account Summary */}
+            <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-gray-50">
+              <CardContent className="p-8">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                      <BarChart3 className="h-5 w-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Account Portfolio</h2>
+                  </div>
+                  <Button variant="outline" className="border-blue-200 text-blue-600 hover:bg-blue-50">
+                    View All
+                  </Button>
+                </div>
+                
+                <div className="space-y-6">
+                  {accounts.slice(0, 3).map((account) => {
+                    const IconComponent = account.accountType === 'savings' ? PiggyBank : Wallet;
+                    const colorClass = account.accountType === 'savings' ? 'from-green-500 to-emerald-600' : 'from-blue-500 to-indigo-600';
+                    
+                    return (
+                      <div key={account.id} className="bg-gradient-to-r from-gray-50 to-blue-50 rounded-2xl p-6 hover:shadow-md transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-4">
+                            <div className={`w-14 h-14 bg-gradient-to-br ${colorClass} rounded-2xl flex items-center justify-center shadow-lg`}>
+                              <IconComponent className="text-white h-6 w-6" />
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-900 text-lg">{account.accountName}</p>
+                              <p className="text-sm text-gray-500">{formatAccountNumber(account.accountNumber)}</p>
+                              <p className={`text-xs font-medium mt-1 ${account.isActive ? 'text-green-600' : 'text-red-600'}`}>
+                                {account.isActive ? '● Active' : '● Inactive'}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-2xl font-bold text-gray-900">{formatCurrency(account.balance)}</p>
+                            <div className="flex items-center justify-end mt-1">
+                              <TrendingUp className="h-4 w-4 text-green-600 mr-1" />
+                              <span className="text-sm text-green-600 font-medium">+1.2%</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
+                          <div className={`h-full bg-gradient-to-r ${colorClass} rounded-full`} style={{width: '75%'}}></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Enhanced Recent Transactions */}
+            <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-gray-50">
+              <CardContent className="p-8">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center">
+                      <Activity className="h-5 w-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Recent Activity</h2>
+                  </div>
+                  <Button variant="outline" className="border-purple-200 text-purple-600 hover:bg-purple-50">
+                    View All
+                  </Button>
+                </div>
                 
                 <div className="space-y-4">
-                  {accounts.map((account) => (
-                    <div
-                      key={account.id}
-                      className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <div className="w-12 h-12 bg-bank-primary rounded-full flex items-center justify-center mr-4">
-                            {account.accountType === 'savings' ? (
-                              <Wallet className="text-white" />
-                            ) : (
-                              <PiggyBank className="text-white" />
-                            )}
-                          </div>
-                          <div>
-                            <h3 className="font-medium text-gray-900">{account.accountName}</h3>
-                            <p className="text-sm text-gray-500">
-                              {formatAccountNumber(account.accountNumber)}
-                            </p>
-                          </div>
+                  {transactions.slice(0, 5).map((transaction, index) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-purple-50 rounded-xl hover:shadow-md transition-all duration-300">
+                      <div className="flex items-center space-x-4">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                          transaction.type === 'deposit' 
+                            ? 'bg-gradient-to-br from-green-500 to-emerald-600' 
+                            : 'bg-gradient-to-br from-red-500 to-pink-600'
+                        }`}>
+                          {transaction.type === 'deposit' ? (
+                            <ArrowDownRight className="h-5 w-5 text-white" />
+                          ) : (
+                            <ArrowUpRight className="h-5 w-5 text-white" />
+                          )}
                         </div>
-                        <div className="text-right">
-                          <p className="text-lg font-semibold text-gray-900">
-                            {formatCurrency(account.balance)}
-                          </p>
-                          <p className="text-sm text-gray-500">Available</p>
+                        <div>
+                          <p className="font-semibold text-gray-900 capitalize">{transaction.type}</p>
+                          <p className="text-sm text-gray-500">{formatDateTime(transaction.createdAt)}</p>
                         </div>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-bold text-lg ${
+                          transaction.type === 'deposit' ? 'text-green-600' : 'text-red-600'
+                        }`}>
+                          {transaction.type === 'deposit' ? '+' : '-'}{formatCurrency(transaction.amount)}
+                        </p>
+                        <p className="text-xs text-gray-500">Processing</p>
                       </div>
                     </div>
                   ))}
                 </div>
-
-                <Link href="/accounts">
-                  <Button variant="ghost" className="w-full mt-4 text-bank-primary font-medium text-sm hover:text-blue-700">
-                    View All Accounts →
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            {/* Transaction History */}
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-bold text-gray-900">Recent Transactions</h2>
-                  <div className="flex space-x-2">
-                    <Input
-                      type="text"
-                      placeholder="Search transactions..."
-                      className="w-48"
-                    />
-                    <Select>
-                      <SelectTrigger className="w-32">
-                        <SelectValue placeholder="All Types" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Types</SelectItem>
-                        <SelectItem value="deposit">Deposits</SelectItem>
-                        <SelectItem value="withdrawal">Withdrawals</SelectItem>
-                        <SelectItem value="transfer">Transfers</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Date
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Description
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Type
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Amount
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {transactions.slice(0, 5).map((transaction) => (
-                        <tr key={transaction.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {formatDateTime(transaction.createdAt!)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            {transaction.description}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              transaction.type === 'transfer' ? 'bg-blue-100 text-blue-800' :
-                              parseFloat(transaction.amount) > 0 ? 'bg-green-100 text-green-800' :
-                              'bg-red-100 text-red-800'
-                            }`}>
-                              {transaction.type}
-                            </span>
-                          </td>
-                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${
-                            parseFloat(transaction.amount) > 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                            {parseFloat(transaction.amount) > 0 ? '+' : ''}{formatCurrency(transaction.amount)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {transactions.length > 5 && (
-                  <div className="mt-4 flex items-center justify-between">
-                    <p className="text-sm text-gray-700">
-                      Showing 1 to 5 of {transactions.length} results
-                    </p>
-                    <div className="flex space-x-2">
-                      <Button variant="outline" size="sm">Previous</Button>
-                      <Button variant="outline" size="sm">Next</Button>
-                    </div>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Security Center */}
-            <Card>
+          {/* Enhanced Sidebar */}
+          <div className="space-y-8">
+            {/* Quick Transfer */}
+            <Card className="shadow-lg border-0 bg-gradient-to-br from-blue-500 to-purple-600 text-white">
               <CardContent className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Security Center</h3>
-                <div className="space-y-3">
-                  <div className="flex items-center p-3 bg-green-50 rounded-lg">
-                    <Shield className="text-bank-success mr-3" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Account Secure</p>
-                      <p className="text-xs text-gray-600">Last security check: Today</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center p-3 bg-yellow-50 rounded-lg">
-                    <AlertTriangle className="text-bank-warning mr-3" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Update Password</p>
-                      <p className="text-xs text-gray-600">Password expires in 30 days</p>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-lg">Quick Transfer</h3>
+                  <Zap className="h-5 w-5" />
                 </div>
+                <p className="text-blue-100 mb-4 text-sm">Send money instantly to your contacts</p>
+                <Button onClick={() => setIsTransferModalOpen(true)} className="w-full bg-white text-blue-600 hover:bg-blue-50 font-semibold">
+                  Start Transfer
+                </Button>
               </CardContent>
             </Card>
 
-            {/* Market Updates */}
-            <Card>
+            {/* Market Overview */}
+            <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-gray-50">
               <CardContent className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Market Updates</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">S&P 500</span>
-                    <div className="flex items-center">
-                      <span className="text-sm font-medium">4,719.55</span>
-                      <TrendingUp className="h-4 w-4 text-green-600 ml-1" />
-                      <span className="text-xs text-green-600 ml-1">+0.8%</span>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center space-x-2">
+                    <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
+                      <Globe className="h-4 w-4 text-white" />
+                    </div>
+                    <h3 className="font-bold text-gray-900">Market Overview</h3>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl">
+                    <div>
+                      <p className="font-medium text-gray-900">USD/EUR</p>
+                      <p className="text-sm text-gray-500">Foreign Exchange</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-gray-900">0.9234</p>
+                      <div className="flex items-center text-green-600">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span className="text-xs font-medium">+0.15%</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">NASDAQ</span>
-                    <div className="flex items-center">
-                      <span className="text-sm font-medium">14,843.77</span>
-                      <TrendingDown className="h-4 w-4 text-red-600 ml-1" />
-                      <span className="text-xs text-red-600 ml-1">-0.3%</span>
+                  
+                  <div className="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl">
+                    <div>
+                      <p className="font-medium text-gray-900">BTC/USD</p>
+                      <p className="text-sm text-gray-500">Cryptocurrency</p>
                     </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">USD/EUR</span>
-                    <div className="flex items-center">
-                      <span className="text-sm font-medium">1.0842</span>
-                      <TrendingUp className="h-4 w-4 text-green-600 ml-1" />
-                      <span className="text-xs text-green-600 ml-1">+0.2%</span>
+                    <div className="text-right">
+                      <p className="font-semibold text-gray-900">$104,807</p>
+                      <div className="flex items-center text-green-600">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span className="text-xs font-medium">+2.1%</span>
+                      </div>
                     </div>
                   </div>
                 </div>
