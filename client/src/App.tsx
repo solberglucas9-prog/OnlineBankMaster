@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
+import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
@@ -70,6 +71,12 @@ function Router() {
   return (
     <Switch>
       {/* Public routes */}
+      <Route path="/">
+        <PublicRoute>
+          <Landing />
+        </PublicRoute>
+      </Route>
+      
       <Route path="/login">
         <PublicRoute>
           <Login />
@@ -143,10 +150,7 @@ function Router() {
         </ProtectedRoute>
       </Route>
 
-      {/* Root redirect */}
-      <Route path="/">
-        <Redirect to="/dashboard" />
-      </Route>
+
 
       {/* 404 fallback */}
       <Route component={NotFound} />
