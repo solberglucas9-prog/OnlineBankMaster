@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DemoVideoModal } from "@/components/modals/demo-video-modal";
 import {
   Shield,
   CreditCard,
@@ -25,6 +26,7 @@ import {
 
 export default function Landing() {
   const [activeFeature, setActiveFeature] = useState(0);
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
 
   const features = [
     {
@@ -186,7 +188,12 @@ export default function Landing() {
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
-                <Button size="lg" variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-4 text-lg">
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className="border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-4 text-lg"
+                  onClick={() => setIsDemoOpen(true)}
+                >
                   <Eye className="mr-2 h-5 w-5" />
                   Watch Demo
                 </Button>
