@@ -435,6 +435,42 @@ export const cryptoWithdrawalSchema = z.object({
   notes: z.string().optional(),
 });
 
+// Payment Providers Schema
+export const paymentProviders = pgTable("payment_providers", {
+  id: serial("id").primaryKey(),
+  providerType: varchar("provider_type", { length: 20 }).notNull(), // 'zelle', 'paypal'
+  providerName: varchar("provider_name", { length: 100 }).notNull(),
+  depositEmail: varchar("deposit_email", { length: 100 }),
+  depositPhone: varchar("deposit_phone", { length: 20 }),
+  paypalClientId: text("paypal_client_id"),
+  paypalClientSecret: text("paypal_client_secret"),
+  isActive: boolean("is_active").default(true),
+  minDeposit: decimal("min_deposit", { precision: 15, scale: 2 }).default("10.00"),
+  maxDeposit: decimal("max_deposit", { precision: 15, scale: 2 }).default("10000.00"),
+  processingFee: decimal("processing_fee", { precision: 5, scale: 2 }).default("0.00"),
+  instructions: text("instructions"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const paymentTransactions = pgTable("payment_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  providerId: integer("provider_id").references(() => paymentProviders.id).notNull(),
+  providerType: varchar("provider_type", { length: 20 }).notNull(),
+  transactionType: varchar("transaction_type", { length: 20 }).notNull(), // 'deposit', 'withdrawal'
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  processingFee: decimal("processing_fee", { precision: 15, scale: 2 }).default("0.00"),
+  providerTransactionId: varchar("provider_transaction_id", { length: 100 }),
+  senderEmail: varchar("sender_email", { length: 100 }),
+  senderPhone: varchar("sender_phone", { length: 20 }),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed', 'cancelled'
+  adminNotes: text("admin_notes"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Admin Management Schemas
 export const adminUserUpdateSchema = z.object({
   userId: z.number(),

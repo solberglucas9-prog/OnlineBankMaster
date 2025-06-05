@@ -417,30 +417,30 @@ export default function Landing() {
             <div>
               <h3 className="font-semibold mb-4">Products</h3>
               <ul className="space-y-2 text-gray-400">
-                <li>Personal Banking</li>
-                <li>Business Banking</li>
-                <li>Investments</li>
-                <li>Credit Cards</li>
+                <li><Link href="/products/personal" className="hover:text-white transition-colors">Personal Banking</Link></li>
+                <li><Link href="/products/business" className="hover:text-white transition-colors">Business Banking</Link></li>
+                <li><Link href="/products/investments" className="hover:text-white transition-colors">Investments</Link></li>
+                <li><Link href="/products/cards" className="hover:text-white transition-colors">Credit Cards</Link></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold mb-4">Support</h3>
               <ul className="space-y-2 text-gray-400">
-                <li>Help Center</li>
-                <li>Contact Us</li>
-                <li>Security</li>
-                <li>Privacy</li>
+                <li><Link href="/support/help" className="hover:text-white transition-colors">Help Center</Link></li>
+                <li><Link href="/support/contact" className="hover:text-white transition-colors">Contact Us</Link></li>
+                <li><Link href="/support/security" className="hover:text-white transition-colors">Security</Link></li>
+                <li><Link href="/support/privacy" className="hover:text-white transition-colors">Privacy</Link></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-2 text-gray-400">
-                <li>About Us</li>
-                <li>Careers</li>
-                <li>Press</li>
-                <li>Blog</li>
+                <li><Link href="/company/about" className="hover:text-white transition-colors">About Us</Link></li>
+                <li><Link href="/company/careers" className="hover:text-white transition-colors">Careers</Link></li>
+                <li><Link href="/company/press" className="hover:text-white transition-colors">Press</Link></li>
+                <li><Link href="/company/blog" className="hover:text-white transition-colors">Blog</Link></li>
               </ul>
             </div>
           </div>
