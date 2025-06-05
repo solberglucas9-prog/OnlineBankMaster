@@ -50,7 +50,7 @@ export function LiveChat() {
     "contact support": "You can reach us at 1-800-CAPITAL, use this live chat, or email support@capitalbankers.com. We're here 24/7 to help!"
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!inputMessage.trim()) return;
 
     const newMessage: Message = {
@@ -61,13 +61,54 @@ export function LiveChat() {
     };
 
     setMessages(prev => [...prev, newMessage]);
+    const currentMessage = inputMessage;
     setInputMessage('');
     setIsTyping(true);
 
-    // Simulate agent response
-    setTimeout(() => {
+    try {
+      // Call AI assistant API
+      const response = await fetch('/api/chat/ai-assistant', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: currentMessage,
+          conversationHistory: messages.map(msg => ({
+            role: msg.sender === 'user' ? 'user' : 'assistant',
+            content: msg.text,
+            timestamp: msg.timestamp
+          }))
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        setIsTyping(false);
+        
+        const agentResponse: Message = {
+          id: (Date.now() + 1).toString(),
+          text: data.response,
+          sender: 'agent',
+          timestamp: new Date()
+        };
+
+        setMessages(prev => [...prev, agentResponse]);
+        
+        // Update quick responses based on AI suggestions
+        if (data.quickResponses && data.quickResponses.length > 0) {
+          setQuickResponses(data.quickResponses);
+        }
+      } else {
+        throw new Error('Failed to get AI response');
+      }
+    } catch (error) {
+      console.error('Error getting AI response:', error);
       setIsTyping(false);
-      const lowerInput = inputMessage.toLowerCase();
+      
+      // Fallback to basic auto-responses
+      const lowerInput = currentMessage.toLowerCase();
       let responseText = "Thank you for your message. One of our customer service representatives will be with you shortly. In the meantime, you can call us at 1-800-CAPITAL for immediate assistance.";
 
       // Check for auto-responses
@@ -86,7 +127,7 @@ export function LiveChat() {
       };
 
       setMessages(prev => [...prev, agentResponse]);
-    }, 1000 + Math.random() * 2000);
+    }
   };
 
   const handleQuickResponse = (response: string) => {
