@@ -50,7 +50,7 @@ export function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
               <University className="text-bank-primary text-2xl mr-3" />
-              <span className="text-xl font-bold bank-secondary">SecureBank</span>
+              <span className="text-xl font-bold bank-secondary">Capital Bankers</span>
             </div>
             <div className="hidden md:block ml-10">
               <div className="flex items-baseline space-x-4">

@@ -26,7 +26,7 @@ export async function generateStatementPDF(statementData: {
     </head>
     <body>
       <div class="header">
-        <h1>SecureBank</h1>
+        <h1>Capital Bankers</h1>
         <h2>Account Statement</h2>
         <p>${new Date(startDate).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}</p>
       </div>

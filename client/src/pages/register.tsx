@@ -66,7 +66,7 @@ export default function Register() {
             Create your account
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Join SecureBank today
+            Join Capital Bankers today
           </p>
         </div>
 

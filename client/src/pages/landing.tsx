@@ -132,6 +132,9 @@ export default function Landing() {
               </span>
             </div>
             <div className="flex items-center space-x-4">
+              <div className="hidden lg:block text-xs text-gray-500 mr-4">
+                Partner Network: Capital One • Bank of America • Chase
+              </div>
               <Link href="/login">
                 <Button variant="ghost" className="text-gray-600 hover:text-blue-600">
                   Sign In
