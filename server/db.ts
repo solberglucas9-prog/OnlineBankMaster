@@ -10,4 +10,4 @@ if (!process.env.DATABASE_URL) {
 
 // Create connection pool for better performance
 export const pool = mysql.createPool(process.env.DATABASE_URL);
-export const db = drizzle(pool, { schema });
+export const db = drizzle(pool, { schema, mode: "default" });

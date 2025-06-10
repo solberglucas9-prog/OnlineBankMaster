@@ -224,22 +224,23 @@ export class DatabaseStorage implements IStorage {
       return await db
         .select()
         .from(transactions)
-        .innerJoin(accounts, eq(transactions.fromAccountId, accounts.id))
-        .where(
-          and(
-            eq(transactions.fromAccountId, accountId),
-            eq(accounts.userId, userId)
-          )
-        )
+        .where(eq(transactions.fromAccountId, accountId))
         .orderBy(desc(transactions.createdAt))
         .limit(limit)
         .offset(offset);
     } else {
+      // Get all user accounts first, then get transactions for those accounts
+      const userAccounts = await db.select().from(accounts).where(eq(accounts.userId, userId));
+      const accountIds = userAccounts.map(acc => acc.id);
+      
+      if (accountIds.length === 0) {
+        return [];
+      }
+      
       return await db
         .select()
         .from(transactions)
-        .innerJoin(accounts, eq(transactions.fromAccountId, accounts.id))
-        .where(eq(accounts.userId, userId))
+        .where(sql`${transactions.fromAccountId} IN (${accountIds.join(',')})`)
         .orderBy(desc(transactions.createdAt))
         .limit(limit)
         .offset(offset);
