@@ -1,8 +1,8 @@
-import { 
-  users, 
-  accounts, 
-  transactions, 
-  payees, 
+import {
+  users,
+  accounts,
+  transactions,
+  payees,
   billPayments,
   wireTransfers,
   cryptoWallets,
@@ -12,7 +12,7 @@ import {
   systemSettings,
   paymentProviders,
   paymentTransactions,
-  type User, 
+  type User,
   type InsertUser,
   type Account,
   type InsertAccount,
@@ -34,14 +34,14 @@ import {
   type InsertThirdPartyPaymentNotice,
   type SystemSetting,
   type InsertSystemSetting,
-  type ProfileUpdateData,
   type PaymentProvider,
   type InsertPaymentProvider,
   type PaymentTransaction,
-  type InsertPaymentTransaction
+  type InsertPaymentTransaction,
+  type ProfileUpdateData,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, lte } from "drizzle-orm";
+import { eq, desc, asc, gte, lte, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -159,10 +159,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(insertUser)
-      .returning();
+    const result = await db.insert(users).values(insertUser);
+    const userId = result[0].insertId;
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
     return user;
   }
 
@@ -174,38 +173,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserProfile(id: number, profileData: ProfileUpdateData): Promise<User> {
-    const [user] = await db
+    await db
       .update(users)
-      .set({ 
-        firstName: profileData.firstName,
-        lastName: profileData.lastName,
-        email: profileData.email,
-        phone: profileData.phone,
-        address: profileData.address,
-        updatedAt: new Date()
+      .set({
+        ...profileData,
+        updatedAt: new Date(),
       })
-      .where(eq(users.id, id))
-      .returning();
+      .where(eq(users.id, id));
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
   async updateUserPassword(id: number, hashedPassword: string): Promise<void> {
     await db
       .update(users)
-      .set({ 
+      .set({
         password: hashedPassword,
-        updatedAt: new Date()
+        updatedAt: new Date(),
       })
       .where(eq(users.id, id));
   }
 
   // Account methods
   async getUserAccounts(userId: number): Promise<Account[]> {
-    return await db
-      .select()
-      .from(accounts)
-      .where(eq(accounts.userId, userId))
-      .orderBy(desc(accounts.createdAt));
+    return await db.select().from(accounts).where(eq(accounts.userId, userId));
   }
 
   async getAccount(id: number): Promise<Account | undefined> {
@@ -214,10 +205,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
-    const [account] = await db
-      .insert(accounts)
-      .values(insertAccount)
-      .returning();
+    const result = await db.insert(accounts).values(insertAccount);
+    const accountId = result[0].insertId;
+    const [account] = await db.select().from(accounts).where(eq(accounts.id, accountId));
     return account;
   }
 
@@ -232,48 +222,28 @@ export class DatabaseStorage implements IStorage {
   async getUserTransactions(userId: number, accountId?: number, limit = 50, offset = 0): Promise<Transaction[]> {
     if (accountId) {
       return await db
-        .select({
-          id: transactions.id,
-          fromAccountId: transactions.fromAccountId,
-          toAccountId: transactions.toAccountId,
-          amount: transactions.amount,
-          type: transactions.type,
-          description: transactions.description,
-          status: transactions.status,
-          reference: transactions.reference,
-          createdAt: transactions.createdAt,
-        })
+        .select()
         .from(transactions)
-        .leftJoin(accounts, eq(transactions.fromAccountId, accounts.id))
+        .innerJoin(accounts, eq(transactions.fromAccountId, accounts.id))
         .where(
           and(
-            eq(accounts.userId, userId),
-            eq(transactions.fromAccountId, accountId)
+            eq(transactions.fromAccountId, accountId),
+            eq(accounts.userId, userId)
           )
         )
         .orderBy(desc(transactions.createdAt))
         .limit(limit)
         .offset(offset);
+    } else {
+      return await db
+        .select()
+        .from(transactions)
+        .innerJoin(accounts, eq(transactions.fromAccountId, accounts.id))
+        .where(eq(accounts.userId, userId))
+        .orderBy(desc(transactions.createdAt))
+        .limit(limit)
+        .offset(offset);
     }
-
-    return await db
-      .select({
-        id: transactions.id,
-        fromAccountId: transactions.fromAccountId,
-        toAccountId: transactions.toAccountId,
-        amount: transactions.amount,
-        type: transactions.type,
-        description: transactions.description,
-        status: transactions.status,
-        reference: transactions.reference,
-        createdAt: transactions.createdAt,
-      })
-      .from(transactions)
-      .leftJoin(accounts, eq(transactions.fromAccountId, accounts.id))
-      .where(eq(accounts.userId, userId))
-      .orderBy(desc(transactions.createdAt))
-      .limit(limit)
-      .offset(offset);
   }
 
   async getAccountTransactions(accountId: number, startDate?: string, endDate?: string): Promise<Transaction[]> {
@@ -290,7 +260,7 @@ export class DatabaseStorage implements IStorage {
         )
         .orderBy(desc(transactions.createdAt));
     }
-
+    
     return await db
       .select()
       .from(transactions)
@@ -299,60 +269,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
-    const [transaction] = await db
-      .insert(transactions)
-      .values(insertTransaction)
-      .returning();
+    const result = await db.insert(transactions).values(insertTransaction);
+    const transactionId = result[0].insertId;
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, transactionId));
     return transaction;
   }
 
   async processTransfer(transferData: InsertTransaction): Promise<Transaction> {
-    return await db.transaction(async (tx) => {
-      // Create the transaction record
-      const [transaction] = await tx
-        .insert(transactions)
-        .values(transferData)
-        .returning();
-
-      // Update source account balance
-      if (transferData.fromAccountId) {
-        const [fromAccount] = await tx
-          .select()
-          .from(accounts)
-          .where(eq(accounts.id, transferData.fromAccountId));
-        
-        const newFromBalance = (parseFloat(fromAccount.balance) - parseFloat(transferData.amount)).toFixed(2);
-        await tx
-          .update(accounts)
-          .set({ balance: newFromBalance })
-          .where(eq(accounts.id, transferData.fromAccountId));
-      }
-
-      // Update destination account balance
-      if (transferData.toAccountId) {
-        const [toAccount] = await tx
-          .select()
-          .from(accounts)
-          .where(eq(accounts.id, transferData.toAccountId));
-        
-        const newToBalance = (parseFloat(toAccount.balance) + parseFloat(transferData.amount)).toFixed(2);
-        await tx
-          .update(accounts)
-          .set({ balance: newToBalance })
-          .where(eq(accounts.id, transferData.toAccountId));
-      }
-
-      return transaction;
-    });
+    const result = await db.insert(transactions).values(transferData);
+    const transactionId = result[0].insertId;
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, transactionId));
+    return transaction;
   }
 
   // Payee methods
   async getUserPayees(userId: number): Promise<Payee[]> {
-    return await db
-      .select()
-      .from(payees)
-      .where(eq(payees.userId, userId))
-      .orderBy(desc(payees.createdAt));
+    return await db.select().from(payees).where(eq(payees.userId, userId));
   }
 
   async getPayee(id: number): Promise<Payee | undefined> {
@@ -361,10 +293,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPayee(insertPayee: InsertPayee): Promise<Payee> {
-    const [payee] = await db
-      .insert(payees)
-      .values(insertPayee)
-      .returning();
+    const result = await db.insert(payees).values(insertPayee);
+    const payeeId = result[0].insertId;
+    const [payee] = await db.select().from(payees).where(eq(payees.id, payeeId));
     return payee;
   }
 
@@ -377,16 +308,14 @@ export class DatabaseStorage implements IStorage {
         payeeId: billPayments.payeeId,
         fromAccountId: billPayments.fromAccountId,
         amount: billPayments.amount,
-        scheduledDate: billPayments.scheduledDate,
+        dueDate: billPayments.dueDate,
+        description: billPayments.description,
         status: billPayments.status,
-        reference: billPayments.reference,
         createdAt: billPayments.createdAt,
         payee: {
           id: payees.id,
-          name: payees.name,
-          category: payees.category,
-          accountNumber: payees.accountNumber
-        }
+          payeeName: payees.payeeName,
+        },
       })
       .from(billPayments)
       .leftJoin(payees, eq(billPayments.payeeId, payees.id))
@@ -395,127 +324,85 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment> {
-    const [billPayment] = await db
-      .insert(billPayments)
-      .values(insertBillPayment)
-      .returning();
+    const result = await db.insert(billPayments).values(insertBillPayment);
+    const billPaymentId = result[0].insertId;
+    const [billPayment] = await db.select().from(billPayments).where(eq(billPayments.id, billPaymentId));
     return billPayment;
   }
 
   // Wire transfer methods
   async getUserWireTransfers(userId: number): Promise<WireTransfer[]> {
-    return await db
-      .select()
-      .from(wireTransfers)
-      .where(eq(wireTransfers.userId, userId))
-      .orderBy(desc(wireTransfers.createdAt));
+    return await db.select().from(wireTransfers).where(eq(wireTransfers.userId, userId));
   }
 
   async getWireTransfer(id: number): Promise<WireTransfer | undefined> {
-    const [wireTransfer] = await db
-      .select()
-      .from(wireTransfers)
-      .where(eq(wireTransfers.id, id));
+    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, id));
     return wireTransfer || undefined;
   }
 
   async createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer> {
-    const [wireTransfer] = await db
-      .insert(wireTransfers)
-      .values(insertWireTransfer)
-      .returning();
+    const result = await db.insert(wireTransfers).values(insertWireTransfer);
+    const wireTransferId = result[0].insertId;
+    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, wireTransferId));
     return wireTransfer;
   }
 
   async updateWireTransferStatus(id: number, status: string, confirmationNumber?: string): Promise<WireTransfer> {
-    const updateData: any = { 
-      status, 
-      updatedAt: new Date(),
-      processedAt: status === 'completed' ? new Date() : undefined
-    };
-    
-    if (confirmationNumber) {
-      updateData.confirmationNumber = confirmationNumber;
-    }
-
-    const [wireTransfer] = await db
+    await db
       .update(wireTransfers)
-      .set(updateData)
-      .where(eq(wireTransfers.id, id))
-      .returning();
+      .set({
+        status,
+        confirmationNumber,
+      })
+      .where(eq(wireTransfers.id, id));
+    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, id));
     return wireTransfer;
   }
 
   async confirmWireTransferFeePayment(id: number, adminUserId: number, feeTransactionId?: string): Promise<WireTransfer> {
-    const [wireTransfer] = await db
+    await db
       .update(wireTransfers)
       .set({
-        feePaymentStatus: 'confirmed',
-        feeConfirmedBy: adminUserId,
-        feeConfirmedAt: new Date(),
-        feeTransactionId: feeTransactionId || undefined,
-        status: 'fee_confirmed',
-        updatedAt: new Date()
+        feePaymentStatus: "paid",
+        feeTransactionId,
+        approvedBy: adminUserId,
       })
-      .where(eq(wireTransfers.id, id))
-      .returning();
+      .where(eq(wireTransfers.id, id));
+    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, id));
     return wireTransfer;
   }
 
   async processWireTransfer(id: number): Promise<WireTransfer> {
-    // Only process if fee is confirmed
-    const wireTransfer = await this.getWireTransfer(id);
-    if (!wireTransfer) {
-      throw new Error('Wire transfer not found');
-    }
-    
-    if (wireTransfer.feePaymentStatus !== 'confirmed') {
-      throw new Error('Cannot process wire transfer until fee payment is confirmed by admin');
-    }
-
-    const [updatedTransfer] = await db
+    await db
       .update(wireTransfers)
       .set({
-        status: 'processing',
+        status: "completed",
         processedAt: new Date(),
-        updatedAt: new Date()
       })
-      .where(eq(wireTransfers.id, id))
-      .returning();
-    
-    return updatedTransfer;
+      .where(eq(wireTransfers.id, id));
+    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, id));
+    return wireTransfer;
   }
 
   // Crypto wallet methods
   async getUserCryptoWallets(userId: number): Promise<CryptoWallet[]> {
-    return await db
-      .select()
-      .from(cryptoWallets)
-      .where(eq(cryptoWallets.userId, userId))
-      .orderBy(desc(cryptoWallets.createdAt));
+    return await db.select().from(cryptoWallets).where(eq(cryptoWallets.userId, userId));
   }
 
   async getCryptoWallet(id: number): Promise<CryptoWallet | undefined> {
-    const [wallet] = await db
-      .select()
-      .from(cryptoWallets)
-      .where(eq(cryptoWallets.id, id));
+    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.id, id));
     return wallet || undefined;
   }
 
   async getCryptoWalletByAddress(address: string): Promise<CryptoWallet | undefined> {
-    const [wallet] = await db
-      .select()
-      .from(cryptoWallets)
-      .where(eq(cryptoWallets.walletAddress, address));
+    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.address, address));
     return wallet || undefined;
   }
 
   async createCryptoWallet(insertWallet: InsertCryptoWallet): Promise<CryptoWallet> {
-    const [wallet] = await db
-      .insert(cryptoWallets)
-      .values(insertWallet)
-      .returning();
+    const result = await db.insert(cryptoWallets).values(insertWallet);
+    const walletId = result[0].insertId;
+    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.id, walletId));
     return wallet;
   }
 
@@ -538,40 +425,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCryptoTransaction(id: number): Promise<CryptoTransaction | undefined> {
-    const [transaction] = await db
-      .select()
-      .from(cryptoTransactions)
-      .where(eq(cryptoTransactions.id, id));
+    const [transaction] = await db.select().from(cryptoTransactions).where(eq(cryptoTransactions.id, id));
     return transaction || undefined;
   }
 
   async createCryptoTransaction(insertTransaction: InsertCryptoTransaction): Promise<CryptoTransaction> {
-    const [transaction] = await db
-      .insert(cryptoTransactions)
-      .values(insertTransaction)
-      .returning();
+    const result = await db.insert(cryptoTransactions).values(insertTransaction);
+    const transactionId = result[0].insertId;
+    const [transaction] = await db.select().from(cryptoTransactions).where(eq(cryptoTransactions.id, transactionId));
     return transaction;
   }
 
   async updateCryptoTransactionStatus(id: number, status: string, transactionHash?: string, confirmations?: number): Promise<CryptoTransaction> {
-    const updateData: any = { 
-      status, 
-      updatedAt: new Date()
-    };
-    
-    if (transactionHash) {
-      updateData.transactionHash = transactionHash;
-    }
-    
-    if (confirmations !== undefined) {
-      updateData.confirmations = confirmations;
-    }
-
-    const [transaction] = await db
+    await db
       .update(cryptoTransactions)
-      .set(updateData)
-      .where(eq(cryptoTransactions.id, id))
-      .returning();
+      .set({
+        status,
+        transactionHash,
+        confirmations,
+      })
+      .where(eq(cryptoTransactions.id, id));
+    const [transaction] = await db.select().from(cryptoTransactions).where(eq(cryptoTransactions.id, id));
     return transaction;
   }
 
@@ -586,20 +460,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserRole(userId: number, role: string): Promise<User> {
-    const [user] = await db
+    await db
       .update(users)
-      .set({ role, updatedAt: new Date() })
-      .where(eq(users.id, userId))
-      .returning();
+      .set({ role })
+      .where(eq(users.id, userId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
     return user;
   }
 
   async updateUserStatus(userId: number, status: string): Promise<User> {
-    const [user] = await db
+    await db
       .update(users)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(users.id, userId))
-      .returning();
+      .set({ status })
+      .where(eq(users.id, userId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
     return user;
   }
 
@@ -609,14 +483,11 @@ export class DatabaseStorage implements IStorage {
     cardLockUnlockEnabled?: boolean;
     cardLimitsEnabled?: boolean;
   }): Promise<User> {
-    const [user] = await db
+    await db
       .update(users)
-      .set({ 
-        ...permissions,
-        updatedAt: new Date() 
-      })
-      .where(eq(users.id, userId))
-      .returning();
+      .set(permissions)
+      .where(eq(users.id, userId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
     return user;
   }
 
@@ -648,10 +519,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog> {
-    const [log] = await db
-      .insert(adminLogs)
-      .values(insertLog)
-      .returning();
+    const result = await db.insert(adminLogs).values(insertLog);
+    const logId = result[0].insertId;
+    const [log] = await db.select().from(adminLogs).where(eq(adminLogs.id, logId));
     return log;
   }
 
@@ -666,127 +536,94 @@ export class DatabaseStorage implements IStorage {
 
   // Third-party payment notice methods
   async getWireTransferNotices(wireTransferId: number): Promise<ThirdPartyPaymentNotice[]> {
-    return await db
-      .select()
-      .from(thirdPartyPaymentNotices)
-      .where(eq(thirdPartyPaymentNotices.wireTransferId, wireTransferId))
-      .orderBy(desc(thirdPartyPaymentNotices.createdAt));
+    return await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.wireTransferId, wireTransferId));
   }
 
   async getAllPaymentNotices(limit = 50, offset = 0): Promise<ThirdPartyPaymentNotice[]> {
     return await db
       .select()
       .from(thirdPartyPaymentNotices)
-      .where(eq(thirdPartyPaymentNotices.isTemplate, false))
       .orderBy(desc(thirdPartyPaymentNotices.createdAt))
       .limit(limit)
       .offset(offset);
   }
 
   async getPaymentNotice(id: number): Promise<ThirdPartyPaymentNotice | undefined> {
-    const [notice] = await db
-      .select()
-      .from(thirdPartyPaymentNotices)
-      .where(eq(thirdPartyPaymentNotices.id, id));
+    const [notice] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, id));
     return notice || undefined;
   }
 
   async createPaymentNotice(insertNotice: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
-    const [notice] = await db
-      .insert(thirdPartyPaymentNotices)
-      .values(insertNotice)
-      .returning();
+    const result = await db.insert(thirdPartyPaymentNotices).values(insertNotice);
+    const noticeId = result[0].insertId;
+    const [notice] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, noticeId));
     return notice;
   }
 
   async updatePaymentNoticeStatus(id: number, status: string, adminNotes?: string, approvedBy?: number): Promise<ThirdPartyPaymentNotice> {
-    const updateData: any = { 
-      status, 
-      updatedAt: new Date()
-    };
-    
-    if (adminNotes) {
-      updateData.adminNotes = adminNotes;
-    }
-    
-    if (approvedBy) {
-      updateData.approvedBy = approvedBy;
-      updateData.approvedAt = new Date();
-    }
-
-    const [notice] = await db
+    await db
       .update(thirdPartyPaymentNotices)
-      .set(updateData)
-      .where(eq(thirdPartyPaymentNotices.id, id))
-      .returning();
+      .set({
+        status,
+        adminNotes,
+        approvedBy,
+        updatedAt: new Date(),
+      })
+      .where(eq(thirdPartyPaymentNotices.id, id));
+    const [notice] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, id));
     return notice;
   }
 
   async getNoticeTemplates(): Promise<ThirdPartyPaymentNotice[]> {
-    return await db
-      .select()
-      .from(thirdPartyPaymentNotices)
-      .where(eq(thirdPartyPaymentNotices.isTemplate, true))
-      .orderBy(desc(thirdPartyPaymentNotices.createdAt));
+    return await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.isTemplate, true));
   }
 
   async createNoticeTemplate(insertTemplate: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
-    const [template] = await db
-      .insert(thirdPartyPaymentNotices)
-      .values({ ...insertTemplate, isTemplate: true })
-      .returning();
+    const result = await db.insert(thirdPartyPaymentNotices).values({ ...insertTemplate, isTemplate: true });
+    const templateId = result[0].insertId;
+    const [template] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, templateId));
     return template;
   }
 
   // System settings methods
   async getSystemSettings(category?: string): Promise<SystemSetting[]> {
-    let query = db.select().from(systemSettings);
-    
     if (category) {
-      query = query.where(eq(systemSettings.category, category));
+      return await db.select().from(systemSettings).where(eq(systemSettings.category, category));
     }
-    
-    return await query.orderBy(systemSettings.category, systemSettings.settingKey);
+    return await db.select().from(systemSettings);
   }
 
   async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
-    const [setting] = await db
-      .select()
-      .from(systemSettings)
-      .where(eq(systemSettings.settingKey, key));
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.settingKey, key));
     return setting || undefined;
   }
 
   async updateSystemSetting(key: string, value: string, updatedBy: number): Promise<SystemSetting> {
-    const [setting] = await db
+    await db
       .update(systemSettings)
-      .set({ 
-        settingValue: value, 
+      .set({
+        settingValue: value,
         updatedBy,
-        updatedAt: new Date()
+        updatedAt: new Date(),
       })
-      .where(eq(systemSettings.settingKey, key))
-      .returning();
+      .where(eq(systemSettings.settingKey, key));
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.settingKey, key));
     return setting;
   }
 
   async createSystemSetting(insertSetting: InsertSystemSetting): Promise<SystemSetting> {
-    const [setting] = await db
-      .insert(systemSettings)
-      .values(insertSetting)
-      .returning();
+    const result = await db.insert(systemSettings).values(insertSetting);
+    const settingId = result[0].insertId;
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.id, settingId));
     return setting;
   }
 
   // Payment provider methods
   async getPaymentProviders(isActive?: boolean): Promise<PaymentProvider[]> {
-    let query = db.select().from(paymentProviders);
-    
     if (isActive !== undefined) {
-      query = query.where(eq(paymentProviders.isActive, isActive));
+      return await db.select().from(paymentProviders).where(eq(paymentProviders.isActive, isActive));
     }
-    
-    return await query.orderBy(paymentProviders.providerType, paymentProviders.providerName);
+    return await db.select().from(paymentProviders);
   }
 
   async getPaymentProvider(id: number): Promise<PaymentProvider | undefined> {
@@ -795,27 +632,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPaymentProviderByType(providerType: string): Promise<PaymentProvider | undefined> {
-    const [provider] = await db
-      .select()
-      .from(paymentProviders)
-      .where(and(eq(paymentProviders.providerType, providerType), eq(paymentProviders.isActive, true)));
+    const [provider] = await db.select().from(paymentProviders).where(eq(paymentProviders.providerType, providerType));
     return provider || undefined;
   }
 
   async createPaymentProvider(insertProvider: InsertPaymentProvider): Promise<PaymentProvider> {
-    const [provider] = await db
-      .insert(paymentProviders)
-      .values(insertProvider)
-      .returning();
+    const result = await db.insert(paymentProviders).values(insertProvider);
+    const providerId = result[0].insertId;
+    const [provider] = await db.select().from(paymentProviders).where(eq(paymentProviders.id, providerId));
     return provider;
   }
 
   async updatePaymentProvider(id: number, updateData: Partial<InsertPaymentProvider>): Promise<PaymentProvider> {
-    const [provider] = await db
+    await db
       .update(paymentProviders)
-      .set({ ...updateData, updatedAt: new Date() })
-      .where(eq(paymentProviders.id, id))
-      .returning();
+      .set({
+        ...updateData,
+        updatedAt: new Date(),
+      })
+      .where(eq(paymentProviders.id, id));
+    const [provider] = await db.select().from(paymentProviders).where(eq(paymentProviders.id, id));
     return provider;
   }
 
@@ -836,36 +672,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
-    const [transaction] = await db
-      .insert(paymentTransactions)
-      .values(insertTransaction)
-      .returning();
+    const result = await db.insert(paymentTransactions).values(insertTransaction);
+    const transactionId = result[0].insertId;
+    const [transaction] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, transactionId));
     return transaction;
   }
 
   async updatePaymentTransactionStatus(id: number, status: string, providerTransactionId?: string, adminNotes?: string): Promise<PaymentTransaction> {
-    const updateData: any = { 
-      status, 
-      updatedAt: new Date()
-    };
-    
-    if (providerTransactionId) {
-      updateData.providerTransactionId = providerTransactionId;
-    }
-    
-    if (adminNotes) {
-      updateData.adminNotes = adminNotes;
-    }
-    
-    if (status === 'completed') {
-      updateData.completedAt = new Date();
-    }
-
-    const [transaction] = await db
+    await db
       .update(paymentTransactions)
-      .set(updateData)
-      .where(eq(paymentTransactions.id, id))
-      .returning();
+      .set({
+        status,
+        providerTransactionId,
+        adminNotes,
+        updatedAt: new Date(),
+      })
+      .where(eq(paymentTransactions.id, id));
+    const [transaction] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, id));
     return transaction;
   }
 

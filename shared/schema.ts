@@ -268,7 +268,7 @@ export const wireTransfersRelations = relations(wireTransfers, ({ one, many }) =
     fields: [wireTransfers.approvedBy],
     references: [users.id],
   }),
-  paymentNotices: many(thirdPartyPaymentNotices),
+  notices: many(thirdPartyPaymentNotices),
 }));
 
 export const cryptoWalletsRelations = relations(cryptoWallets, ({ one, many }) => ({
@@ -412,47 +412,182 @@ export const insertPaymentTransactionSchema = createInsertSchema(paymentTransact
 
 // Types
 export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertUser = typeof users.$inferInsert;
 
 export type Account = typeof accounts.$inferSelect;
-export type InsertAccount = z.infer<typeof insertAccountSchema>;
+export type InsertAccount = typeof accounts.$inferInsert;
 
 export type Transaction = typeof transactions.$inferSelect;
-export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+export type InsertTransaction = typeof transactions.$inferInsert;
 
 export type Payee = typeof payees.$inferSelect;
-export type InsertPayee = z.infer<typeof insertPayeeSchema>;
+export type InsertPayee = typeof payees.$inferInsert;
 
 export type BillPayment = typeof billPayments.$inferSelect;
-export type InsertBillPayment = z.infer<typeof insertBillPaymentSchema>;
+export type InsertBillPayment = typeof billPayments.$inferInsert;
 
 export type WireTransfer = typeof wireTransfers.$inferSelect;
-export type InsertWireTransfer = z.infer<typeof insertWireTransferSchema>;
+export type InsertWireTransfer = typeof wireTransfers.$inferInsert;
 
 export type CryptoWallet = typeof cryptoWallets.$inferSelect;
-export type InsertCryptoWallet = z.infer<typeof insertCryptoWalletSchema>;
+export type InsertCryptoWallet = typeof cryptoWallets.$inferInsert;
 
 export type CryptoTransaction = typeof cryptoTransactions.$inferSelect;
-export type InsertCryptoTransaction = z.infer<typeof insertCryptoTransactionSchema>;
+export type InsertCryptoTransaction = typeof cryptoTransactions.$inferInsert;
 
 export type AdminLog = typeof adminLogs.$inferSelect;
-export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
+export type InsertAdminLog = typeof adminLogs.$inferInsert;
 
 export type ThirdPartyPaymentNotice = typeof thirdPartyPaymentNotices.$inferSelect;
-export type InsertThirdPartyPaymentNotice = z.infer<typeof insertThirdPartyPaymentNoticeSchema>;
+export type InsertThirdPartyPaymentNotice = typeof thirdPartyPaymentNotices.$inferInsert;
 
 export type SystemSetting = typeof systemSettings.$inferSelect;
-export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type InsertSystemSetting = typeof systemSettings.$inferInsert;
 
 export type PaymentProvider = typeof paymentProviders.$inferSelect;
-export type InsertPaymentProvider = z.infer<typeof insertPaymentProviderSchema>;
+export type InsertPaymentProvider = typeof paymentProviders.$inferInsert;
 
 export type PaymentTransaction = typeof paymentTransactions.$inferSelect;
-export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSchema>;
+export type InsertPaymentTransaction = typeof paymentTransactions.$inferInsert;
 
-export interface ProfileUpdateData {
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  address?: string;
-}
+// Profile update schema
+export const profileUpdateSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+});
+
+export type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
+
+// Admin schemas
+export const adminUserUpdateSchema = z.object({
+  userId: z.number(),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  status: z.enum(["active", "suspended", "inactive"]),
+  role: z.enum(["user", "admin", "super_admin"]),
+});
+
+export const adminWireTransferUpdateSchema = z.object({
+  status: z.string(),
+  confirmationNumber: z.string().optional(),
+  adminNotes: z.string().optional(),
+});
+
+export const systemSettingUpdateSchema = z.object({
+  settingValue: z.string(),
+  updatedBy: z.number(),
+});
+
+export const adminNoticeUpdateSchema = z.object({
+  status: z.string(),
+  adminNotes: z.string().optional(),
+  approvedBy: z.number().optional(),
+});
+
+export type AdminUserUpdateData = z.infer<typeof adminUserUpdateSchema>;
+export type AdminWireTransferUpdateData = z.infer<typeof adminWireTransferUpdateSchema>;
+export type SystemSettingUpdateData = z.infer<typeof systemSettingUpdateSchema>;
+export type AdminNoticeUpdateData = z.infer<typeof adminNoticeUpdateSchema>;
+
+// Additional validation schemas for routes
+export const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const transferSchema = z.object({
+  fromAccountId: z.number(),
+  toAccountId: z.number(),
+  amount: z.string(),
+  description: z.string(),
+});
+
+export const billPaymentSchema = z.object({
+  payeeId: z.number(),
+  fromAccountId: z.number(),
+  amount: z.string(),
+  dueDate: z.string(),
+  description: z.string().optional(),
+});
+
+export const passwordUpdateSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export const domesticWireSchema = z.object({
+  fromAccountId: z.number(),
+  recipientName: z.string().min(1),
+  recipientAccount: z.string().min(1),
+  recipientBank: z.string().min(1),
+  routingNumber: z.string().min(1),
+  amount: z.string(),
+  purpose: z.string().optional(),
+});
+
+export const internationalWireSchema = z.object({
+  fromAccountId: z.number(),
+  recipientName: z.string().min(1),
+  recipientAccount: z.string().min(1),
+  recipientBank: z.string().min(1),
+  swiftCode: z.string().min(1),
+  recipientAddress: z.string().min(1),
+  amount: z.string(),
+  purpose: z.string().optional(),
+});
+
+export const cryptoDepositSchema = z.object({
+  cryptocurrency: z.string().min(1),
+  amount: z.string(),
+});
+
+export const cryptoWithdrawalSchema = z.object({
+  walletId: z.number(),
+  toAddress: z.string().min(1),
+  amount: z.string(),
+});
+
+export const adminTransactionUpdateSchema = z.object({
+  status: z.string(),
+  adminNotes: z.string().optional(),
+});
+
+export const thirdPartyPaymentNoticeSchema = z.object({
+  wireTransferId: z.number().optional(),
+  noticeType: z.string(),
+  title: z.string(),
+  message: z.string(),
+  amount: z.string().optional(),
+  paymentInstructions: z.string().optional(),
+});
+
+export const zelleDepositSchema = z.object({
+  amount: z.string(),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+});
+
+export const paypalDepositSchema = z.object({
+  amount: z.string(),
+  email: z.string().email(),
+});
+
+export const paymentProviderSchema = z.object({
+  providerName: z.string(),
+  providerType: z.string(),
+  apiEndpoint: z.string().optional(),
+  apiKey: z.string().optional(),
+  secretKey: z.string().optional(),
+  isActive: z.boolean().default(true),
+  supportedCurrencies: z.string().optional(),
+  minAmount: z.string().optional(),
+  maxAmount: z.string().optional(),
+  processingFee: z.string().optional(),
+  feeType: z.string().default("fixed"),
+  configuration: z.string().optional(),
+});
