@@ -240,7 +240,7 @@ export class DatabaseStorage implements IStorage {
       return await db
         .select()
         .from(transactions)
-        .where(sql`${transactions.fromAccountId} IN (${accountIds.join(',')})`)
+        .where(inArray(transactions.fromAccountId, accountIds))
         .orderBy(desc(transactions.createdAt))
         .limit(limit)
         .offset(offset);
