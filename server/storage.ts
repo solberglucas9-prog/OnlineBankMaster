@@ -41,7 +41,7 @@ import {
   type ProfileUpdateData,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, gte, lte, and, sql } from "drizzle-orm";
+import { eq, desc, asc, gte, lte, and, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -240,7 +240,7 @@ export class DatabaseStorage implements IStorage {
       return await db
         .select()
         .from(transactions)
-        .where(inArray(transactions.fromAccountId, accountIds))
+        .where(sql`${transactions.fromAccountId} = ANY(${accountIds})`)
         .orderBy(desc(transactions.createdAt))
         .limit(limit)
         .offset(offset);
