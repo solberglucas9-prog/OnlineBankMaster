@@ -159,9 +159,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(insertUser);
-    const userId = result[0].insertId;
-    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
@@ -205,9 +203,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
-    const result = await db.insert(accounts).values(insertAccount);
-    const accountId = result[0].insertId;
-    const [account] = await db.select().from(accounts).where(eq(accounts.id, accountId));
+    const [account] = await db.insert(accounts).values(insertAccount).returning();
     return account;
   }
 
