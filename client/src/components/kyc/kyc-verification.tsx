@@ -111,13 +111,39 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, docType: string) => {
     const files = event.target.files;
     if (files && files[0]) {
+      const file = files[0];
+      
+      // Validate file size (10MB limit)
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File Too Large",
+          description: "Please select a file smaller than 10MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Validate file type
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
+      if (!allowedTypes.includes(file.type)) {
+        toast({
+          title: "Invalid File Type",
+          description: "Please upload a PNG, JPG, or PDF file.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       // Simulate document upload - in production, upload to secure storage
-      const fileName = `${docType}_${Date.now()}_${files[0].name}`;
+      const fileName = `${docType}_${Date.now()}_${file.name}`;
       setUploadedDocuments(prev => [...prev, fileName]);
       toast({
-        title: "Document Uploaded",
-        description: `${docType} has been uploaded successfully.`,
+        title: "Document Uploaded Successfully",
+        description: `${docType === 'identity' ? 'Identity document' : 'Proof of address'} has been uploaded.`,
       });
+      
+      // Reset the input
+      event.target.value = '';
     }
   };
 
@@ -374,14 +400,14 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                   )}
                 />
 
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-400 transition-colors">
                   <div className="text-center">
                     <Upload className="mx-auto h-12 w-12 text-gray-400" />
                     <div className="mt-4">
-                      <label htmlFor="identity-upload" className="cursor-pointer">
-                        <span className="mt-2 block text-sm font-medium text-gray-900">
-                          Upload Identity Document
-                        </span>
+                      <label htmlFor="identity-upload" className="cursor-pointer inline-block">
+                        <Button type="button" className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
+                          <span>Upload Identity Document</span>
+                        </Button>
                         <input
                           id="identity-upload"
                           name="identity-upload"
@@ -445,14 +471,14 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                   )}
                 />
 
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-400 transition-colors">
                   <div className="text-center">
                     <Upload className="mx-auto h-12 w-12 text-gray-400" />
                     <div className="mt-4">
-                      <label htmlFor="address-upload" className="cursor-pointer">
-                        <span className="mt-2 block text-sm font-medium text-gray-900">
-                          Upload Proof of Address
-                        </span>
+                      <label htmlFor="address-upload" className="cursor-pointer inline-block">
+                        <Button type="button" className="bg-blue-600 hover:bg-blue-700 text-white" asChild>
+                          <span>Upload Proof of Address</span>
+                        </Button>
                         <input
                           id="address-upload"
                           name="address-upload"
