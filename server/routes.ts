@@ -1466,6 +1466,174 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced Features API Routes
+
+  // Security Center Routes
+  app.get("/api/security/status", requireAuth, async (req, res) => {
+    try {
+      const twoFactorAuth = await storage.getTwoFactorAuth(req.session.userId!);
+      const recentSms = await storage.getRecentSmsVerifications(req.session.userId!, 5);
+      const securityLogs = await storage.getSecurityLogs(req.session.userId!, 10);
+      
+      res.json({
+        twoFactorEnabled: !!twoFactorAuth?.isEnabled,
+        twoFactorAuth,
+        recentSms,
+        securityLogs,
+        securityScore: 85 // Calculate based on user security settings
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get security status" });
+    }
+  });
+
+  // Financial Health Routes
+  app.get("/api/financial-health/score", requireAuth, async (req, res) => {
+    try {
+      const score = await storage.getFinancialHealthScore(req.session.userId!);
+      res.json(score || { userId: req.session.userId, score: 650, factors: {}, recommendations: [], lastUpdated: new Date() });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get financial health score" });
+    }
+  });
+
+  // Loans Routes
+  app.get("/api/loans", requireAuth, async (req, res) => {
+    try {
+      const loans = await storage.getUserLoans(req.session.userId!);
+      res.json(loans || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get loans" });
+    }
+  });
+
+  // Credit Cards Advanced Routes
+  app.get("/api/credit-cards", requireAuth, async (req, res) => {
+    try {
+      const creditCards = await storage.getUserCreditCards(req.session.userId!);
+      res.json(creditCards || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get credit cards" });
+    }
+  });
+
+  // Investments Routes
+  app.get("/api/investments/portfolio", requireAuth, async (req, res) => {
+    try {
+      const investments = await storage.getUserInvestments(req.session.userId!);
+      const totalValue = investments.reduce((sum: number, inv: any) => sum + parseFloat(inv.marketValue || 0), 0);
+      const totalGainLoss = investments.reduce((sum: number, inv: any) => sum + parseFloat(inv.gainLoss || 0), 0);
+      
+      res.json({
+        investments,
+        totalValue,
+        totalGainLoss
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get portfolio" });
+    }
+  });
+
+  app.get("/api/investments/history", requireAuth, async (req, res) => {
+    try {
+      const history = await storage.getPortfolioHistory(req.session.userId!);
+      res.json(history || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get portfolio history" });
+    }
+  });
+
+  app.get("/api/investments/market-trends", requireAuth, async (req, res) => {
+    res.json({
+      sp500: { change: 1.2, trend: "up" },
+      nasdaq: { change: 2.1, trend: "up" },
+      dow: { change: -0.5, trend: "down" }
+    });
+  });
+
+  // Goals Routes
+  app.get("/api/goals", requireAuth, async (req, res) => {
+    try {
+      const goals = await storage.getUserFinancialGoals(req.session.userId!);
+      res.json(goals || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get goals" });
+    }
+  });
+
+  app.post("/api/goals", requireAuth, async (req, res) => {
+    try {
+      const goalData = {
+        ...req.body,
+        userId: req.session.userId!,
+        currentAmount: "0.00",
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      const goal = await storage.createFinancialGoal(goalData);
+      res.json(goal);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to create goal" });
+    }
+  });
+
+  // Gamified Learning Routes
+  app.get("/api/gamified/progress", requireAuth, async (req, res) => {
+    try {
+      const progress = await storage.getUserProgress(req.session.userId!);
+      res.json(progress || {
+        userId: req.session.userId,
+        level: 1,
+        totalPoints: 0,
+        pointsToNextLevel: 100,
+        currentStreak: 0,
+        achievements: [],
+        completedTutorials: 0,
+        badges: []
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get progress" });
+    }
+  });
+
+  app.get("/api/gamified/tutorials", requireAuth, async (req, res) => {
+    try {
+      const tutorials = await storage.getAllTutorials();
+      res.json(tutorials || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get tutorials" });
+    }
+  });
+
+  app.get("/api/gamified/leaderboard", requireAuth, async (req, res) => {
+    try {
+      const leaderboard = await storage.getLeaderboard(10);
+      res.json(leaderboard || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get leaderboard" });
+    }
+  });
+
+  // AI Insights Routes
+  app.get("/api/insights/spending", requireAuth, async (req, res) => {
+    try {
+      const insights = await storage.getSpendingInsights(req.session.userId!);
+      res.json(insights || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get spending insights" });
+    }
+  });
+
+  app.get("/api/insights/recommendations", requireAuth, async (req, res) => {
+    try {
+      const recommendations = await storage.getAiRecommendations(req.session.userId!);
+      res.json(recommendations || []);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to get recommendations" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
