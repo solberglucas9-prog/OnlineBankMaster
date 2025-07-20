@@ -382,7 +382,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCryptoWalletByAddress(address: string): Promise<CryptoWallet | undefined> {
-    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.address, address));
+    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.walletAddress, address));
     return wallet || undefined;
   }
 

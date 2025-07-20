@@ -98,9 +98,10 @@ export const wireTransfers = pgTable("wire_transfers", {
 export const cryptoWallets = pgTable("crypto_wallets", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id).notNull(),
+  walletAddress: varchar("wallet_address", { length: 100 }).notNull().unique(),
   cryptocurrency: varchar("cryptocurrency", { length: 20 }).notNull(),
-  address: varchar("address", { length: 100 }).notNull().unique(),
   balance: decimal("balance", { precision: 20, scale: 8 }).default("0.00000000").notNull(),
+  privateKey: text("private_key").notNull(),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
