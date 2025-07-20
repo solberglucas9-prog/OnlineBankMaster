@@ -28,10 +28,17 @@ export function Navigation() {
     { href: "/accounts", label: "Accounts" },
     { href: "/transfers", label: "Transfer" },
     { href: "/wire-transfers", label: "Wire Transfers" },
+    { href: "/international-transfers", label: "International" },
     { href: "/cards", label: "Debit Cards" },
     { href: "/crypto", label: "Cryptocurrency" },
+    { href: "/crypto-portfolio", label: "Crypto Portfolio" },
     { href: "/bills", label: "Pay Bills" },
     { href: "/statements", label: "Statements" },
+    { href: "/security-dashboard", label: "Security" },
+    { href: "/loan-management", label: "Loans" },
+    { href: "/investment-portfolio", label: "Investments" },
+    { href: "/analytics-dashboard", label: "Analytics" },
+    { href: "/ai-financial-coach", label: "AI Coach" },
   ];
 
   // Add admin link if user has admin role

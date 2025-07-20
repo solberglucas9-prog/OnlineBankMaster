@@ -18,6 +18,13 @@ import Crypto from "@/pages/crypto";
 import Cards from "@/pages/cards";
 import Admin from "@/pages/admin";
 import AdminApprovals from "@/pages/admin-approvals";
+import SecurityDashboard from "@/pages/security-dashboard";
+import LoanManagement from "@/pages/loan-management";
+import InvestmentPortfolio from "@/pages/investment-portfolio";
+import AnalyticsDashboard from "@/pages/analytics-dashboard";
+import CryptoPortfolio from "@/pages/crypto-portfolio";
+import AIFinancialCoach from "@/pages/ai-financial-coach";
+import InternationalTransfers from "@/pages/international-transfers";
 import PersonalBanking from "@/pages/products/personal";
 import BusinessBanking from "@/pages/products/business";
 import CreditCards from "@/pages/products/cards";
@@ -168,6 +175,48 @@ function Router() {
       <Route path="/admin/approvals">
         <ProtectedRoute>
           <AdminApprovals />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/security-dashboard">
+        <ProtectedRoute>
+          <SecurityDashboard />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/loan-management">
+        <ProtectedRoute>
+          <LoanManagement />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/investment-portfolio">
+        <ProtectedRoute>
+          <InvestmentPortfolio />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/analytics-dashboard">
+        <ProtectedRoute>
+          <AnalyticsDashboard />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/crypto-portfolio">
+        <ProtectedRoute>
+          <CryptoPortfolio />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/ai-financial-coach">
+        <ProtectedRoute>
+          <AIFinancialCoach />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/international-transfers">
+        <ProtectedRoute>
+          <InternationalTransfers />
         </ProtectedRoute>
       </Route>
 
