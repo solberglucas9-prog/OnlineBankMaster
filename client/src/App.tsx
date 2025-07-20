@@ -26,6 +26,7 @@ import CryptoPortfolio from "@/pages/crypto-portfolio";
 import AIFinancialCoach from "@/pages/ai-financial-coach";
 import InternationalTransfers from "@/pages/international-transfers";
 import FeatureOverview from "@/pages/feature-overview";
+import KYCVerificationPage from "@/pages/kyc-verification";
 import PersonalBanking from "@/pages/products/personal";
 import BusinessBanking from "@/pages/products/business";
 import CreditCards from "@/pages/products/cards";
@@ -224,6 +225,12 @@ function Router() {
       <Route path="/features">
         <ProtectedRoute>
           <FeatureOverview />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/kyc-verification">
+        <ProtectedRoute>
+          <KYCVerificationPage />
         </ProtectedRoute>
       </Route>
 

@@ -68,13 +68,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         password: hashedPassword,
       });
 
-      // Create default accounts
+      // Create default accounts with $0.00 balance - KYC required for funding
       await storage.createAccount({
         userId: user.id,
         accountNumber: `CHK${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`,
         accountType: "checking",
         accountName: "Primary Checking",
-        balance: "1000.00",
+        balance: "0.00", // New users start with $0.00
         isActive: true,
       });
 
@@ -82,8 +82,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: user.id,
         accountNumber: `SAV${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`,
         accountType: "savings",
-        accountName: "Savings Account",
-        balance: "5000.00",
+        accountName: "Savings Account", 
+        balance: "0.00", // New users start with $0.00
         isActive: true,
       });
 
@@ -142,6 +142,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ user: userWithoutPassword });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to get user" });
+    }
+  });
+
+  // KYC submission endpoint
+  app.post("/api/kyc/submit", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const {
+        dateOfBirth,
+        socialSecurityNumber,
+        occupation,
+        employerName,
+        annualIncome,
+        identityDocumentType,
+        identityDocumentNumber,
+        identityDocumentExpiry,
+        proofOfAddressType,
+        uploadedDocuments
+      } = req.body;
+
+      // Update user with KYC information
+      await storage.updateUserKYC(userId, {
+        dateOfBirth: new Date(dateOfBirth),
+        socialSecurityNumber,
+        occupation,
+        employerName,
+        annualIncome,
+        identityDocumentType,
+        identityDocumentNumber,
+        identityDocumentExpiry: new Date(identityDocumentExpiry),
+        proofOfAddressType,
+        kycStatus: "requires_review",
+        kycSubmittedAt: new Date(),
+        kycNotes: `Documents uploaded: ${uploadedDocuments?.join(", ") || "None"}`
+      });
+
+      res.json({ message: "KYC information submitted successfully" });
+    } catch (error: any) {
+      console.error("KYC submission error:", error);
+      res.status(500).json({ message: error.message || "Failed to submit KYC information" });
+    }
+  });
+
+  // Admin KYC approval endpoint
+  app.post("/api/admin/kyc/approve/:userId", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { adminNotes } = req.body;
+
+      await storage.updateUserKYC(parseInt(userId), {
+        kycStatus: "verified",
+        kycVerifiedAt: new Date(),
+        kycNotes: adminNotes || "KYC approved by admin"
+      });
+
+      res.json({ message: "KYC approved successfully" });
+    } catch (error: any) {
+      console.error("KYC approval error:", error);
+      res.status(500).json({ message: error.message || "Failed to approve KYC" });
+    }
+  });
+
+  // Admin KYC rejection endpoint
+  app.post("/api/admin/kyc/reject/:userId", requireAuth, requireAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { adminNotes } = req.body;
+
+      await storage.updateUserKYC(parseInt(userId), {
+        kycStatus: "rejected",
+        kycNotes: adminNotes || "KYC rejected by admin"
+      });
+
+      res.json({ message: "KYC rejected" });
+    } catch (error: any) {
+      console.error("KYC rejection error:", error);
+      res.status(500).json({ message: error.message || "Failed to reject KYC" });
     }
   });
 

@@ -1,4 +1,4 @@
-import { pgTable, serial, text, boolean, timestamp, decimal, varchar, integer } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, timestamp, decimal, varchar, integer, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -12,6 +12,19 @@ export const users = pgTable("users", {
   lastName: varchar("last_name", { length: 50 }).notNull(),
   phone: varchar("phone", { length: 20 }),
   address: text("address"),
+  dateOfBirth: date("date_of_birth"),
+  socialSecurityNumber: varchar("ssn", { length: 11 }), // Encrypted storage recommended
+  occupation: varchar("occupation", { length: 100 }),
+  employerName: varchar("employer_name", { length: 100 }),
+  annualIncome: decimal("annual_income", { precision: 15, scale: 2 }),
+  kycStatus: varchar("kyc_status", { length: 20 }).default("pending"), // pending, verified, rejected, requires_review
+  kycSubmittedAt: timestamp("kyc_submitted_at"),
+  kycVerifiedAt: timestamp("kyc_verified_at"),
+  kycNotes: text("kyc_notes"),
+  identityDocumentType: varchar("identity_document_type", { length: 50 }),
+  identityDocumentNumber: varchar("identity_document_number", { length: 100 }),
+  identityDocumentExpiry: date("identity_document_expiry"),
+  proofOfAddressType: varchar("proof_of_address_type", { length: 50 }),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   role: varchar("role", { length: 20 }).default("user").notNull(),
   status: varchar("status", { length: 20 }).default("active").notNull(),

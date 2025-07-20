@@ -81,6 +81,7 @@ export function Navigation() {
       icon: <Shield className="h-4 w-4" />,
       items: [
         { href: "/security-dashboard", label: "Security Center", icon: <Shield className="h-4 w-4" /> },
+        { href: "/kyc-verification", label: "KYC Verification", icon: <Shield className="h-4 w-4" /> },
       ]
     }
   ];

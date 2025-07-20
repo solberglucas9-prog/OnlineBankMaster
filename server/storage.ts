@@ -106,6 +106,7 @@ export interface IStorage {
   updateUserLastLogin(id: number): Promise<void>;
   updateUserProfile(id: number, profileData: ProfileUpdateData): Promise<User>;
   updateUserPassword(id: number, hashedPassword: string): Promise<void>;
+  updateUserKYC(id: number, kycData: Partial<User>): Promise<User>;
 
   // Account methods
   getUserAccounts(userId: number): Promise<Account[]>;
@@ -312,6 +313,18 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(users.id, id));
+  }
+
+  async updateUserKYC(id: number, kycData: Partial<User>): Promise<User> {
+    await db
+      .update(users)
+      .set({
+        ...kycData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id));
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   // Account methods
