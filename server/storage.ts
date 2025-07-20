@@ -820,6 +820,16 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(adminApprovals.createdAt));
   }
 
+  async updateAdminApproval(id: number, updateData: Partial<AdminApproval>): Promise<AdminApproval> {
+    await db.update(adminApprovals).set({
+      ...updateData,
+      updatedAt: new Date()
+    }).where(eq(adminApprovals.id, id));
+    
+    const [approval] = await db.select().from(adminApprovals).where(eq(adminApprovals.id, id));
+    return approval;
+  }
+
   async updateApprovalStatus(id: number, status: string, adminUserId: number, adminNotes?: string, rejectionReason?: string): Promise<AdminApproval> {
     const updateData: any = {
       status,

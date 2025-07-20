@@ -114,7 +114,13 @@ export default function AdminApprovals() {
       case "crypto_withdrawal":
         return "Crypto Withdrawal";
       case "wire_transfer":
+      case "wire_transfer_domestic":
+      case "wire_transfer_international":
         return "Wire Transfer";
+      case "large_transfer":
+        return "Large Transfer";
+      case "large_bill_payment":
+        return "Large Bill Payment";
       case "zelle_deposit":
         return "Zelle Deposit";
       case "paypal_deposit":

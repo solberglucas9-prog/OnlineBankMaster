@@ -208,18 +208,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Insufficient funds" });
       }
 
-      // Process transfer
-      const transaction = await storage.processTransfer({
-        fromAccountId: transferData.fromAccountId,
-        toAccountId: transferData.toAccountId,
-        amount: transferData.amount,
-        type: "transfer",
-        description: transferData.description || `Transfer from ${fromAccount.accountName} to ${toAccount.accountName}`,
-        status: "completed",
-        reference: `TXN${nanoid(10)}`,
-      });
+      // Check if transfer requires admin approval (amounts over $10,000)
+      if (amount >= 10000) {
+        // Create admin approval request for large transfers
+        const approval = await storage.createAdminApproval({
+          userId: req.session.userId!,
+          transactionType: "large_transfer",
+          transactionId: 0, // Will be updated after transaction creation
+          amount: transferData.amount,
+          currency: "USD",
+          requestDetails: JSON.stringify({
+            fromAccountId: transferData.fromAccountId,
+            toAccountId: transferData.toAccountId,
+            fromAccountName: fromAccount.accountName,
+            toAccountName: toAccount.accountName,
+            description: transferData.description
+          })
+        });
 
-      res.json(transaction);
+        // Create pending transaction
+        const transaction = await storage.createTransaction({
+          fromAccountId: transferData.fromAccountId,
+          toAccountId: transferData.toAccountId,
+          amount: transferData.amount,
+          type: "transfer",
+          description: `Large transfer from ${fromAccount.accountName} to ${toAccount.accountName} (pending approval)`,
+          status: "pending",
+          reference: `TXN${nanoid(10)}`,
+        });
+
+        // Update approval with transaction ID
+        await storage.updateAdminApproval(approval.id, { transactionId: transaction.id });
+
+        res.json({
+          ...transaction,
+          approvalId: approval.id,
+          message: "Large transfer submitted for admin approval. You will be notified once approved."
+        });
+      } else {
+        // Process transfer immediately for smaller amounts
+        const transaction = await storage.processTransfer({
+          fromAccountId: transferData.fromAccountId,
+          toAccountId: transferData.toAccountId,
+          amount: transferData.amount,
+          type: "transfer",
+          description: transferData.description || `Transfer from ${fromAccount.accountName} to ${toAccount.accountName}`,
+          status: "completed",
+          reference: `TXN${nanoid(10)}`,
+        });
+
+        res.json(transaction);
+      }
     } catch (error: any) {
       res.status(400).json({ message: error.message || "Transfer failed" });
     }
@@ -459,17 +498,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         estimatedArrival: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day
       });
 
-      // Update account balance
-      await storage.updateAccountBalance(wireData.fromAccountId, finalBalance.toString());
+      // Create admin approval request
+      const approval = await storage.createAdminApproval({
+        userId: req.session.userId,
+        transactionType: "wire_transfer_domestic",
+        transactionId: wireTransfer.id,
+        amount: wireData.amount,
+        currency: "USD",
+        requestDetails: JSON.stringify({
+          recipientName: wireData.recipientName,
+          recipientAccountNumber: wireData.recipientAccountNumber,
+          recipientBankName: wireData.recipientBankName,
+          routingNumber: wireData.routingNumber,
+          purpose: wireData.purpose,
+          wireType: "domestic",
+          fee: domesticFee.toString(),
+          feePaymentMethod: feePaymentMethod
+        })
+      });
 
-      // Create transaction record
+      // Don't update account balance yet - wait for approval
+      wireTransfer.status = "pending_approval";
+      
+      // Create transaction record with pending status
       const transactionAmount = feePaymentMethod === "third_party" ? amount : amount + domesticFee;
       await storage.createTransaction({
         fromAccountId: wireData.fromAccountId,
         amount: transactionAmount.toString(),
         type: "wire_transfer",
-        description: `Domestic wire transfer to ${wireData.recipientName}${feePaymentMethod === "third_party" ? " (fee paid by third party)" : ""}`,
-        status: "completed",
+        description: `Domestic wire transfer to ${wireData.recipientName} (pending approval)`,
+        status: "pending",
         reference: `WIRE-${wireTransfer.id}`,
       });
 
@@ -565,17 +623,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         estimatedArrival: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days
       });
 
-      // Update account balance
-      await storage.updateAccountBalance(wireData.fromAccountId, finalBalance.toString());
+      // Create admin approval request
+      const approval = await storage.createAdminApproval({
+        userId: req.session.userId,
+        transactionType: "wire_transfer_international",
+        transactionId: wireTransfer.id,
+        amount: wireData.amount,
+        currency: wireData.currency,
+        requestDetails: JSON.stringify({
+          recipientName: wireData.recipientName,
+          recipientAccountNumber: wireData.recipientAccountNumber,
+          recipientBankName: wireData.recipientBankName,
+          swiftCode: wireData.swiftCode,
+          iban: wireData.iban,
+          purpose: wireData.purpose,
+          wireType: "international",
+          fee: internationalFee.toString(),
+          feePaymentMethod: feePaymentMethod,
+          exchangeRate: exchangeRate.toString()
+        })
+      });
 
-      // Create transaction record
+      // Don't update account balance yet - wait for approval
+      wireTransfer.status = "pending_approval";
+      
+      // Create transaction record with pending status
       const transactionAmount = feePaymentMethod === "third_party" ? amount : amount + internationalFee;
       await storage.createTransaction({
         fromAccountId: wireData.fromAccountId,
         amount: transactionAmount.toString(),
         type: "wire_transfer",
-        description: `International wire transfer to ${wireData.recipientName} (${wireData.currency})${feePaymentMethod === "third_party" ? " (fee paid by third party)" : ""}`,
-        status: "completed",
+        description: `International wire transfer to ${wireData.recipientName} (${wireData.currency}) (pending approval)`,
+        status: "pending",
         reference: `WIRE-${wireTransfer.id}`,
       });
 
