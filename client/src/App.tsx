@@ -46,6 +46,12 @@ import CreditCardsAdvanced from "@/pages/credit-cards";
 import InvestmentsAdvanced from "@/pages/investments";
 import GoalsPage from "@/pages/goals";
 import GamifiedLearningPage from "@/pages/gamified-learning";
+// New Advanced Features
+import AdvancedAnalytics from "@/pages/advanced-analytics";
+import AnimatedCreditScore from "@/pages/animated-credit-score";
+import SocialSharing from "@/pages/social-sharing";
+import EnhancedInvestmentPortfolio from "@/pages/enhanced-investment-portfolio";
+import EnhancedLoanManagement from "@/pages/enhanced-loan-management";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -274,6 +280,37 @@ function Router() {
       <Route path="/learning">
         <ProtectedRoute>
           <GamifiedLearningPage />
+        </ProtectedRoute>
+      </Route>
+
+      {/* New Advanced Features */}
+      <Route path="/advanced-analytics">
+        <ProtectedRoute>
+          <AdvancedAnalytics />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/animated-credit-score">
+        <ProtectedRoute>
+          <AnimatedCreditScore />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/social-sharing">
+        <ProtectedRoute>
+          <SocialSharing />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/enhanced-investment-portfolio">
+        <ProtectedRoute>
+          <EnhancedInvestmentPortfolio />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/enhanced-loan-management">
+        <ProtectedRoute>
+          <EnhancedLoanManagement />
         </ProtectedRoute>
       </Route>
 

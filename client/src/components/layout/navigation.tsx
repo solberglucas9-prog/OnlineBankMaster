@@ -77,6 +77,30 @@ export function Navigation() {
       ]
     },
     {
+      label: "Advanced Banking",
+      icon: <BarChart3 className="h-4 w-4" />,
+      items: [
+        { href: "/security", label: "Security Center", icon: <Shield className="h-4 w-4" /> },
+        { href: "/financial-health", label: "Financial Health", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/loans", label: "Loan Center", icon: <PiggyBank className="h-4 w-4" /> },
+        { href: "/credit-cards-advanced", label: "Credit Cards", icon: <CreditCard className="h-4 w-4" /> },
+        { href: "/investments-advanced", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/goals", label: "Goal Tracking", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/learning", label: "Learning Center", icon: <Brain className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Enhanced Features",
+      icon: <Settings className="h-4 w-4" />,
+      items: [
+        { href: "/advanced-analytics", label: "Advanced Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+        { href: "/animated-credit-score", label: "Credit Score", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/social-sharing", label: "Social Sharing", icon: <Send className="h-4 w-4" /> },
+        { href: "/enhanced-investment-portfolio", label: "Enhanced Investments", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/enhanced-loan-management", label: "Enhanced Loans", icon: <PiggyBank className="h-4 w-4" /> },
+      ]
+    },
+    {
       label: "Security",
       icon: <Shield className="h-4 w-4" />,
       items: [
