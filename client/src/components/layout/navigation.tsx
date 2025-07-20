@@ -7,6 +7,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { 
   University, 
@@ -14,7 +16,18 @@ import {
   ChevronDown, 
   LogOut,
   Menu,
-  X
+  X,
+  Home,
+  CreditCard,
+  Send,
+  Globe,
+  Shield,
+  TrendingUp,
+  BarChart3,
+  Brain,
+  Banknote,
+  PiggyBank,
+  Settings
 } from "lucide-react";
 import { formatDateTime } from "@/lib/auth";
 
@@ -23,27 +36,59 @@ export function Navigation() {
   const { user, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navigationItems = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/accounts", label: "Accounts" },
-    { href: "/transfers", label: "Transfer" },
-    { href: "/wire-transfers", label: "Wire Transfers" },
-    { href: "/international-transfers", label: "International" },
-    { href: "/cards", label: "Debit Cards" },
-    { href: "/crypto", label: "Cryptocurrency" },
-    { href: "/crypto-portfolio", label: "Crypto Portfolio" },
-    { href: "/bills", label: "Pay Bills" },
-    { href: "/statements", label: "Statements" },
-    { href: "/security-dashboard", label: "Security" },
-    { href: "/loan-management", label: "Loans" },
-    { href: "/investment-portfolio", label: "Investments" },
-    { href: "/analytics-dashboard", label: "Analytics" },
-    { href: "/ai-financial-coach", label: "AI Coach" },
+  const navigationGroups = [
+    {
+      label: "Banking",
+      icon: <Home className="h-4 w-4" />,
+      items: [
+        { href: "/dashboard", label: "Dashboard", icon: <Home className="h-4 w-4" /> },
+        { href: "/features", label: "All Features", icon: <BarChart3 className="h-4 w-4" /> },
+        { href: "/accounts", label: "Accounts", icon: <Banknote className="h-4 w-4" /> },
+        { href: "/statements", label: "Statements", icon: <BarChart3 className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Payments",
+      icon: <Send className="h-4 w-4" />,
+      items: [
+        { href: "/transfers", label: "Transfer", icon: <Send className="h-4 w-4" /> },
+        { href: "/wire-transfers", label: "Wire Transfers", icon: <Send className="h-4 w-4" /> },
+        { href: "/international-transfers", label: "International", icon: <Globe className="h-4 w-4" /> },
+        { href: "/bills", label: "Pay Bills", icon: <CreditCard className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Cards & Crypto",
+      icon: <CreditCard className="h-4 w-4" />,
+      items: [
+        { href: "/cards", label: "Debit Cards", icon: <CreditCard className="h-4 w-4" /> },
+        { href: "/crypto", label: "Cryptocurrency", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/crypto-portfolio", label: "Crypto Portfolio", icon: <TrendingUp className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Wealth & Insights",
+      icon: <TrendingUp className="h-4 w-4" />,
+      items: [
+        { href: "/investment-portfolio", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/loan-management", label: "Loans", icon: <PiggyBank className="h-4 w-4" /> },
+        { href: "/analytics-dashboard", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+        { href: "/ai-financial-coach", label: "AI Coach", icon: <Brain className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Security",
+      icon: <Shield className="h-4 w-4" />,
+      items: [
+        { href: "/security-dashboard", label: "Security Center", icon: <Shield className="h-4 w-4" /> },
+      ]
+    }
   ];
 
   // Add admin link if user has admin role
   const adminItems = user?.role === 'admin' || user?.role === 'super_admin' ? [
     { href: "/admin", label: "Admin Panel" },
+    { href: "/admin/approvals", label: "Approvals" },
   ] : [];
 
   const isActive = (path: string) => location === path;
@@ -51,139 +96,183 @@ export function Navigation() {
   if (!user) return null;
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center">
-              <University className="text-bank-primary text-2xl mr-3" />
-              <span className="text-xl font-bold bank-secondary">Capital Bankers</span>
-            </div>
-            <div className="hidden md:block ml-10">
-              <div className="flex items-baseline space-x-4">
-                {navigationItems.map((item) => (
-                  <Link key={item.href} href={item.href}>
-                    <Button
-                      variant="ghost"
-                      className={`px-3 py-2 text-sm font-medium ${
-                        isActive(item.href)
-                          ? "text-bank-primary border-b-2 border-bank-primary rounded-none"
-                          : "text-gray-500 hover:text-bank-primary"
-                      }`}
-                    >
-                      {item.label}
-                    </Button>
-                  </Link>
-                ))}
-                {adminItems.map((item) => (
-                  <Link key={item.href} href={item.href}>
-                    <Button
-                      variant="ghost"
-                      className={`px-3 py-2 text-sm font-medium ${
-                        isActive(item.href)
-                          ? "text-blue-600 border-b-2 border-blue-600 rounded-none"
-                          : "text-blue-500 hover:text-blue-600"
-                      }`}
-                    >
-                      {item.label}
-                    </Button>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <Link href="/dashboard">
+              <a className="flex items-center">
+                <University className="h-8 w-8 text-blue-600 mr-3" />
+                <span className="text-xl font-bold text-gray-900">Capital Bankers</span>
+              </a>
+            </Link>
           </div>
-          
-          <div className="flex items-center space-x-4">
-            <div className="hidden md:block text-sm text-gray-500">
-              Last login: {user.lastLogin ? formatDateTime(user.lastLogin) : "First time"}
-            </div>
+
+          {/* Desktop Navigation - Grouped Dropdowns */}
+          <div className="hidden lg:flex items-center space-x-2">
+            {navigationGroups.map((group) => (
+              <DropdownMenu key={group.label}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600">
+                    {group.icon}
+                    <span>{group.label}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                  <DropdownMenuLabel className="font-semibold text-gray-900">
+                    {group.label}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {group.items.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link href={item.href}>
+                        <a className={`flex items-center space-x-2 w-full ${
+                          isActive(item.href) ? 'bg-blue-50 text-blue-600' : ''
+                        }`}>
+                          {item.icon}
+                          <span>{item.label}</span>
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ))}
             
+            {/* Admin Menu */}
+            {adminItems.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600">
+                    <Settings className="h-4 w-4" />
+                    <span>Admin</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                  <DropdownMenuLabel className="font-semibold text-gray-900">
+                    Administration
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {adminItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link href={item.href}>
+                        <a className={`flex items-center space-x-2 w-full ${
+                          isActive(item.href) ? 'bg-blue-50 text-blue-600' : ''
+                        }`}>
+                          <Settings className="h-4 w-4" />
+                          <span>{item.label}</span>
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+
+          {/* User Menu */}
+          <div className="flex items-center space-x-4">
+            <div className="hidden md:block text-sm text-gray-600">
+              Welcome, {user?.firstName} {user?.lastName}
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center text-sm text-gray-500 hover:text-bank-primary">
-                  <User className="text-lg mr-2" />
-                  <span>{user.firstName} {user.lastName}</span>
-                  <ChevronDown className="ml-1 h-4 w-4" />
+                <Button variant="ghost" className="flex items-center space-x-2">
+                  <User className="h-4 w-4" />
+                  <span className="hidden sm:inline">{user?.firstName}</span>
+                  <ChevronDown className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href="/profile">Profile Settings</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => logout()}>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="px-3 py-2 text-sm">
+                  <div className="font-medium">{user?.firstName} {user?.lastName}</div>
+                  <div className="text-gray-500">{user?.email}</div>
+                  {user?.lastLogin && (
+                    <div className="text-xs text-gray-400 mt-1">
+                      Last login: {formatDateTime(user.lastLogin)}
+                    </div>
+                  )}
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout}>
                   <LogOut className="mr-2 h-4 w-4" />
-                  Logout
+                  Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
+            {/* Mobile menu button */}
             <Button
               variant="ghost"
-              size="sm"
-              className="md:hidden"
+              size="icon"
+              className="lg:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
-              {isMobileMenuOpen ? <X /> : <Menu />}
+              {isMobileMenuOpen ? (
+                <X className="h-6 w-6" />
+              ) : (
+                <Menu className="h-6 w-6" />
+              )}
             </Button>
           </div>
         </div>
-      </div>
-      
-      {/* Enhanced Mobile menu */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white border-t border-gray-200 shadow-lg">
-            {navigationItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <Button
-                  variant="ghost"
-                  className={`w-full justify-start px-4 py-3 text-base font-medium rounded-lg ${
-                    isActive(item.href)
-                      ? "text-bank-primary bg-blue-50 border-l-4 border-bank-primary"
-                      : "text-gray-600 hover:text-bank-primary hover:bg-gray-50"
-                  }`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Button>
-              </Link>
-            ))}
-            {adminItems.map((item) => (
-              <Link key={item.href} href={item.href}>
-                <Button
-                  variant="ghost"
-                  className={`w-full justify-start px-4 py-3 text-base font-medium rounded-lg ${
-                    isActive(item.href)
-                      ? "text-blue-600 bg-blue-50 border-l-4 border-blue-600"
-                      : "text-blue-500 hover:text-blue-600 hover:bg-blue-50"
-                  }`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Button>
-              </Link>
-            ))}
-            <div className="border-t border-gray-200 pt-4 mt-4">
-              <div className="px-4 py-2 text-sm text-gray-500">
-                Last login: {user.lastLogin ? formatDateTime(user.lastLogin) : "First time"}
-              </div>
-              <div className="px-4 py-2">
-                <Button
-                  variant="outline"
-                  className="w-full text-red-600 border-red-200 hover:bg-red-50"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    logout();
-                  }}
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Logout
-                </Button>
-              </div>
+
+        {/* Mobile Navigation - Organized by Groups */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden">
+            <div className="px-2 pt-2 pb-3 space-y-3 bg-gray-50 border-t max-h-screen overflow-y-auto">
+              {navigationGroups.map((group) => (
+                <div key={group.label} className="space-y-1">
+                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    {group.label}
+                  </div>
+                  {group.items.map((item) => (
+                    <Link key={item.href} href={item.href}>
+                      <a 
+                        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                          isActive(item.href)
+                            ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600'
+                            : 'text-gray-700 hover:text-blue-600 hover:bg-white'
+                        }`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </a>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              
+              {/* Admin Section for Mobile */}
+              {adminItems.length > 0 && (
+                <div className="space-y-1 border-t pt-3">
+                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Administration
+                  </div>
+                  {adminItems.map((item) => (
+                    <Link key={item.href} href={item.href}>
+                      <a 
+                        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                          isActive(item.href)
+                            ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600'
+                            : 'text-gray-700 hover:text-blue-600 hover:bg-white'
+                        }`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <Settings className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </a>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </nav>
   );
 }

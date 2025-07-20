@@ -25,6 +25,7 @@ import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import CryptoPortfolio from "@/pages/crypto-portfolio";
 import AIFinancialCoach from "@/pages/ai-financial-coach";
 import InternationalTransfers from "@/pages/international-transfers";
+import FeatureOverview from "@/pages/feature-overview";
 import PersonalBanking from "@/pages/products/personal";
 import BusinessBanking from "@/pages/products/business";
 import CreditCards from "@/pages/products/cards";
@@ -217,6 +218,12 @@ function Router() {
       <Route path="/international-transfers">
         <ProtectedRoute>
           <InternationalTransfers />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/features">
+        <ProtectedRoute>
+          <FeatureOverview />
         </ProtectedRoute>
       </Route>
 
