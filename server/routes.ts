@@ -726,12 +726,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         exchangeRate: currentPrice.toFixed(8),
         fromAddress: depositData.walletAddress,
         toAddress: wallet.walletAddress,
-        status: "pending"
+        status: "pending_approval"
+      });
+
+      // Create admin approval request
+      const approval = await storage.createAdminApproval({
+        userId: req.session.userId!,
+        transactionType: "crypto_deposit",
+        transactionId: transaction.id,
+        amount: usdAmount.toFixed(2),
+        currency: "USD",
+        requestDetails: JSON.stringify({
+          cryptocurrency: depositData.cryptocurrency,
+          cryptoAmount: cryptoAmount.toFixed(8),
+          usdAmount: usdAmount.toFixed(2),
+          exchangeRate: currentPrice.toFixed(8),
+          walletAddress: wallet.walletAddress,
+          fromAddress: depositData.walletAddress
+        })
       });
 
       res.json({
         ...transaction,
-        message: "Crypto deposit initiated. Please send the crypto to the provided address."
+        approvalId: approval.id,
+        message: "Crypto deposit request submitted for admin approval. You will be notified once approved."
       });
     } catch (error) {
       console.error("Crypto deposit error:", error);
@@ -783,19 +801,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         toAddress: withdrawalData.toAddress,
         networkFee: networkFee.toFixed(8),
         notes: withdrawalData.notes,
-        status: "pending"
+        status: "pending_approval"
       });
 
-      const newBalance = walletBalance - cryptoAmount - networkFee;
-      await storage.updateCryptoWalletBalance(wallet.id, newBalance.toFixed(8));
-
-      const currentBankBalance = parseFloat(account.balance);
-      const newBankBalance = currentBankBalance + usdAmount;
-      await storage.updateAccountBalance(account.id, newBankBalance.toFixed(2));
+      // Create admin approval request
+      const approval = await storage.createAdminApproval({
+        userId: req.session.userId!,
+        transactionType: "crypto_withdrawal",
+        transactionId: transaction.id,
+        amount: usdAmount.toFixed(2),
+        currency: "USD",
+        requestDetails: JSON.stringify({
+          cryptocurrency: withdrawalData.cryptocurrency,
+          cryptoAmount: cryptoAmount.toFixed(8),
+          usdAmount: usdAmount.toFixed(2),
+          exchangeRate: currentPrice.toFixed(8),
+          fromAddress: wallet.walletAddress,
+          toAddress: withdrawalData.toAddress,
+          networkFee: networkFee.toFixed(8),
+          notes: withdrawalData.notes
+        })
+      });
 
       res.json({
         ...transaction,
-        message: "Crypto withdrawal processed successfully"
+        approvalId: approval.id,
+        message: "Crypto withdrawal request submitted for admin approval. You will be notified once approved."
       });
     } catch (error) {
       console.error("Crypto withdrawal error:", error);
@@ -817,6 +848,128 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }).catch(() => {
       res.status(500).json({ message: "Authorization check failed" });
     });
+  }
+
+  // Admin approval routes
+  app.get("/api/admin/approvals/pending", requireAdmin, async (req, res) => {
+    try {
+      const approvals = await storage.getPendingApprovals();
+      res.json(approvals);
+    } catch (error) {
+      console.error("Get pending approvals error:", error);
+      res.status(500).json({ message: "Failed to get pending approvals" });
+    }
+  });
+
+  app.get("/api/admin/approvals/:id", requireAdmin, async (req, res) => {
+    try {
+      const approval = await storage.getAdminApproval(parseInt(req.params.id));
+      if (!approval) {
+        return res.status(404).json({ message: "Approval not found" });
+      }
+      res.json(approval);
+    } catch (error) {
+      console.error("Get approval error:", error);
+      res.status(500).json({ message: "Failed to get approval" });
+    }
+  });
+
+  app.patch("/api/admin/approvals/:id", requireAdmin, async (req, res) => {
+    try {
+      const { status, adminNotes, rejectionReason } = req.body;
+      
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Invalid approval status" });
+      }
+
+      const approval = await storage.getAdminApproval(parseInt(req.params.id));
+      if (!approval) {
+        return res.status(404).json({ message: "Approval not found" });
+      }
+
+      if (approval.status !== "pending") {
+        return res.status(400).json({ message: "Approval already processed" });
+      }
+
+      const updatedApproval = await storage.updateApprovalStatus(
+        parseInt(req.params.id),
+        status,
+        req.session.userId!,
+        adminNotes,
+        rejectionReason
+      );
+
+      // Process the approved transaction
+      if (status === "approved") {
+        await processApprovedTransaction(updatedApproval);
+      }
+
+      await storage.createDepositWithdrawalLog({
+        userId: approval.userId,
+        approvalId: approval.id,
+        transactionType: approval.transactionType,
+        amount: approval.amount,
+        currency: approval.currency || "USD",
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'] || "",
+        status: status,
+        processingNotes: adminNotes || ""
+      });
+
+      res.json(updatedApproval);
+    } catch (error) {
+      console.error("Update approval error:", error);
+      res.status(500).json({ message: "Failed to update approval" });
+    }
+  });
+
+  app.get("/api/user/approvals", requireAuth, async (req, res) => {
+    try {
+      const approvals = await storage.getUserPendingApprovals(req.session.userId!);
+      res.json(approvals);
+    } catch (error) {
+      console.error("Get user approvals error:", error);
+      res.status(500).json({ message: "Failed to get user approvals" });
+    }
+  });
+
+  // Process approved transactions
+  async function processApprovedTransaction(approval: any) {
+    try {
+      const details = JSON.parse(approval.requestDetails);
+      
+      if (approval.transactionType === "crypto_deposit") {
+        // Update crypto wallet balance
+        const wallets = await storage.getUserCryptoWallets(approval.userId);
+        const wallet = wallets.find(w => w.cryptocurrency === details.cryptocurrency);
+        
+        if (wallet) {
+          const currentBalance = parseFloat(wallet.balance);
+          const newBalance = currentBalance + parseFloat(details.cryptoAmount);
+          await storage.updateCryptoWalletBalance(wallet.id, newBalance.toFixed(8));
+        }
+        
+        // Update transaction status
+        await storage.updateCryptoTransactionStatus(approval.transactionId, "completed");
+        
+      } else if (approval.transactionType === "crypto_withdrawal") {
+        // For withdrawals, the balance was already deducted, just update status
+        await storage.updateCryptoTransactionStatus(approval.transactionId, "completed");
+        
+        // Credit bank account
+        const transaction = await storage.getCryptoTransaction(approval.transactionId);
+        if (transaction && transaction.bankAccountId) {
+          const account = await storage.getAccount(transaction.bankAccountId);
+          if (account) {
+            const currentBalance = parseFloat(account.balance);
+            const newBalance = currentBalance + parseFloat(details.usdAmount);
+            await storage.updateAccountBalance(account.id, newBalance.toFixed(2));
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Process approved transaction error:", error);
+    }
   }
 
   // Payment Provider Routes

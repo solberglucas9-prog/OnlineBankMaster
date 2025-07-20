@@ -12,6 +12,8 @@ import {
   systemSettings,
   paymentProviders,
   paymentTransactions,
+  adminApprovals,
+  depositWithdrawalLogs,
   twoFactorAuth,
   smsVerifications,
   securityLogs,
@@ -86,6 +88,10 @@ import {
   type InsertSpendingInsight,
   type AiRecommendation,
   type InsertAiRecommendation,
+  type AdminApproval,
+  type InsertAdminApproval,
+  type DepositWithdrawalLog,
+  type InsertDepositWithdrawalLog,
   type ProfileUpdateData,
 } from "@shared/schema";
 import { db } from "./db";
@@ -246,6 +252,15 @@ export interface IStorage {
   getUserAiRecommendations(userId: number, limit?: number): Promise<AiRecommendation[]>;
   createAiRecommendation(data: InsertAiRecommendation): Promise<AiRecommendation>;
   updateAiRecommendation(id: number, data: Partial<InsertAiRecommendation>): Promise<AiRecommendation>;
+
+  // Admin approval methods
+  createAdminApproval(approval: InsertAdminApproval): Promise<AdminApproval>;
+  getAdminApproval(id: number): Promise<AdminApproval | undefined>;
+  getPendingApprovals(): Promise<AdminApproval[]>;
+  getUserPendingApprovals(userId: number): Promise<AdminApproval[]>;
+  updateApprovalStatus(id: number, status: string, adminUserId: number, adminNotes?: string, rejectionReason?: string): Promise<AdminApproval>;
+  createDepositWithdrawalLog(log: InsertDepositWithdrawalLog): Promise<DepositWithdrawalLog>;
+  getDepositWithdrawalLogs(userId?: number, limit?: number): Promise<DepositWithdrawalLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -777,6 +792,69 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(paymentTransactions.createdAt))
       .limit(limit)
       .offset(offset);
+  }
+
+  // Admin approval methods implementation
+  async createAdminApproval(approval: InsertAdminApproval): Promise<AdminApproval> {
+    const [created] = await db.insert(adminApprovals).values(approval).returning();
+    return created;
+  }
+
+  async getAdminApproval(id: number): Promise<AdminApproval | undefined> {
+    const [approval] = await db.select().from(adminApprovals).where(eq(adminApprovals.id, id));
+    return approval || undefined;
+  }
+
+  async getPendingApprovals(): Promise<AdminApproval[]> {
+    return await db.select().from(adminApprovals)
+      .where(eq(adminApprovals.status, "pending"))
+      .orderBy(desc(adminApprovals.createdAt));
+  }
+
+  async getUserPendingApprovals(userId: number): Promise<AdminApproval[]> {
+    return await db.select().from(adminApprovals)
+      .where(and(
+        eq(adminApprovals.userId, userId),
+        eq(adminApprovals.status, "pending")
+      ))
+      .orderBy(desc(adminApprovals.createdAt));
+  }
+
+  async updateApprovalStatus(id: number, status: string, adminUserId: number, adminNotes?: string, rejectionReason?: string): Promise<AdminApproval> {
+    const updateData: any = {
+      status,
+      adminUserId,
+      updatedAt: new Date(),
+    };
+
+    if (adminNotes) updateData.adminNotes = adminNotes;
+    if (rejectionReason) updateData.rejectionReason = rejectionReason;
+    
+    if (status === "approved") {
+      updateData.approvedAt = new Date();
+    } else if (status === "rejected") {
+      updateData.rejectedAt = new Date();
+    }
+
+    await db.update(adminApprovals).set(updateData).where(eq(adminApprovals.id, id));
+    
+    const [approval] = await db.select().from(adminApprovals).where(eq(adminApprovals.id, id));
+    return approval;
+  }
+
+  async createDepositWithdrawalLog(log: InsertDepositWithdrawalLog): Promise<DepositWithdrawalLog> {
+    const [created] = await db.insert(depositWithdrawalLogs).values(log).returning();
+    return created;
+  }
+
+  async getDepositWithdrawalLogs(userId?: number, limit = 50): Promise<DepositWithdrawalLog[]> {
+    let query = db.select().from(depositWithdrawalLogs);
+    
+    if (userId) {
+      query = query.where(eq(depositWithdrawalLogs.userId, userId));
+    }
+    
+    return await query.orderBy(desc(depositWithdrawalLogs.createdAt)).limit(limit);
   }
 }
 

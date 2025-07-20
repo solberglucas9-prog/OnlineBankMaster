@@ -410,6 +410,41 @@ export const paymentTransactions = pgTable("payment_transactions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Admin approval system for deposits and withdrawals
+export const adminApprovals = pgTable("admin_approvals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  transactionType: varchar("transaction_type", { length: 50 }).notNull(), // 'crypto_deposit', 'crypto_withdrawal', 'wire_transfer', 'zelle_deposit', 'paypal_deposit'
+  transactionId: integer("transaction_id").notNull(), // Reference to the specific transaction
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 10 }).default("USD"),
+  requestDetails: text("request_details"), // JSON string with transaction details
+  status: varchar("status", { length: 20 }).default("pending").notNull(), // 'pending', 'approved', 'rejected'
+  adminUserId: integer("admin_user_id").references(() => users.id),
+  adminNotes: text("admin_notes"),
+  rejectionReason: text("rejection_reason"),
+  approvedAt: timestamp("approved_at"),
+  rejectedAt: timestamp("rejected_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const depositWithdrawalLogs = pgTable("deposit_withdrawal_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  approvalId: integer("approval_id").references(() => adminApprovals.id),
+  transactionType: varchar("transaction_type", { length: 50 }).notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 10 }).default("USD"),
+  beforeBalance: decimal("before_balance", { precision: 15, scale: 2 }),
+  afterBalance: decimal("after_balance", { precision: 15, scale: 2 }),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  status: varchar("status", { length: 20 }).notNull(),
+  processingNotes: text("processing_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),
@@ -698,6 +733,12 @@ export type InsertSpendingInsight = typeof spendingInsights.$inferInsert;
 export type AiRecommendation = typeof aiRecommendations.$inferSelect;
 export type InsertAiRecommendation = typeof aiRecommendations.$inferInsert;
 
+// Admin approval types
+export type AdminApproval = typeof adminApprovals.$inferSelect;
+export type InsertAdminApproval = typeof adminApprovals.$inferInsert;
+export type DepositWithdrawalLog = typeof depositWithdrawalLogs.$inferSelect;
+export type InsertDepositWithdrawalLog = typeof depositWithdrawalLogs.$inferInsert;
+
 // Admin update schemas
 export const adminUserUpdateSchema = z.object({
   role: z.string().optional(),
@@ -781,13 +822,17 @@ export const internationalWireSchema = z.object({
 
 export const cryptoDepositSchema = z.object({
   cryptocurrency: z.string().min(1),
-  amount: z.string(),
+  usdAmount: z.string(),
+  bankAccountId: z.number(),
+  walletAddress: z.string().optional(),
 });
 
 export const cryptoWithdrawalSchema = z.object({
-  walletId: z.number(),
+  cryptocurrency: z.string().min(1),
+  cryptoAmount: z.string(),
+  bankAccountId: z.number(),
   toAddress: z.string().min(1),
-  amount: z.string(),
+  notes: z.string().optional(),
 });
 
 export const adminTransactionUpdateSchema = z.object({
@@ -823,9 +868,10 @@ export const paymentProviderSchema = z.object({
   secretKey: z.string().optional(),
   isActive: z.boolean().default(true),
   supportedCurrencies: z.string().optional(),
-  minAmount: z.string().optional(),
-  maxAmount: z.string().optional(),
-  processingFee: z.string().optional(),
-  feeType: z.string().default("fixed"),
-  configuration: z.string().optional(),
+});
+
+export const adminApprovalSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+  adminNotes: z.string().optional(),
+  rejectionReason: z.string().optional(),
 });

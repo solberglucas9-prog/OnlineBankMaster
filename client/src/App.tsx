@@ -17,6 +17,7 @@ import WireTransfers from "@/pages/wire-transfers";
 import Crypto from "@/pages/crypto";
 import Cards from "@/pages/cards";
 import Admin from "@/pages/admin";
+import AdminApprovals from "@/pages/admin-approvals";
 import PersonalBanking from "@/pages/products/personal";
 import BusinessBanking from "@/pages/products/business";
 import CreditCards from "@/pages/products/cards";
@@ -161,6 +162,12 @@ function Router() {
       <Route path="/admin">
         <ProtectedRoute>
           <Admin />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/admin/approvals">
+        <ProtectedRoute>
+          <AdminApprovals />
         </ProtectedRoute>
       </Route>
 

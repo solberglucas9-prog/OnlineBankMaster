@@ -319,6 +319,13 @@ export default function Admin() {
           </h1>
           <p className="text-gray-600">Manage users, transactions, and system operations</p>
         </div>
+        <Button
+          onClick={() => window.location.href = '/admin/approvals'}
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
+        >
+          <Shield className="h-4 w-4" />
+          Pending Approvals
+        </Button>
       </div>
 
       {/* Admin Overview Cards */}
