@@ -40,14 +40,22 @@ import {
 } from "lucide-react";
 
 const kycSchema = z.object({
-  dateOfBirth: z.string().min(1, "Date of birth is required"),
+  dateOfBirth: z.string().min(1, "Date of birth is required").refine((val) => {
+    if (!val) return false;
+    const date = new Date(val);
+    return !isNaN(date.getTime()) && date < new Date();
+  }, "Please enter a valid date of birth"),
   socialSecurityNumber: z.string().min(9, "Valid SSN is required").max(11),
   occupation: z.string().min(1, "Occupation is required"),
   employerName: z.string().min(1, "Employer name is required"),
   annualIncome: z.string().min(1, "Annual income is required"),
   identityDocumentType: z.string().min(1, "Identity document type is required"),
   identityDocumentNumber: z.string().min(1, "Document number is required"),
-  identityDocumentExpiry: z.string().min(1, "Document expiry date is required"),
+  identityDocumentExpiry: z.string().min(1, "Document expiry date is required").refine((val) => {
+    if (!val) return false;
+    const date = new Date(val);
+    return !isNaN(date.getTime()) && date > new Date();
+  }, "Document expiry date must be in the future"),
   proofOfAddressType: z.string().min(1, "Proof of address type is required"),
 });
 
@@ -82,13 +90,10 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
 
   const submitKYC = useMutation({
     mutationFn: async (data: KYCFormData) => {
-      return await apiRequest("/api/kyc/submit", {
-        method: "POST",
-        body: {
-          ...data,
-          userId,
-          uploadedDocuments,
-        },
+      return await apiRequest("/api/kyc/submit", "POST", {
+        ...data,
+        userId,
+        uploadedDocuments,
       });
     },
     onSuccess: () => {
@@ -152,8 +157,27 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
     console.log("Form errors:", form.formState.errors);
     console.log("Uploaded documents:", uploadedDocuments);
     
+    // Additional client-side validation
+    if (!data.dateOfBirth) {
+      toast({
+        title: "Missing Date of Birth",
+        description: "Please select your date of birth.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!data.identityDocumentExpiry) {
+      toast({
+        title: "Missing Document Expiry Date",
+        description: "Please enter the expiry date for your identity document.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     // Check if all required documents are uploaded
-    if (uploadedDocuments.length === 0) {
+    if (uploadedDocuments.length < 2) {
       toast({
         title: "Documents Required",
         description: "Please upload both identity document and proof of address before submitting.",
@@ -531,25 +555,6 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                     type="submit" 
                     disabled={submitKYC.isPending}
                     className="bg-blue-600 hover:bg-blue-700"
-                    onClick={(e) => {
-                      console.log("Submit button clicked");
-                      const formData = form.getValues();
-                      console.log("Current form values:", formData);
-                      
-                      // Manual validation check
-                      const errors = form.formState.errors;
-                      console.log("Form errors:", errors);
-                      
-                      if (Object.keys(errors).length > 0) {
-                        e.preventDefault();
-                        toast({
-                          title: "Form Validation Error",
-                          description: "Please fill in all required fields in all steps.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                    }}
                   >
                     {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
                   </Button>
