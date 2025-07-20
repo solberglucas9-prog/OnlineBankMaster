@@ -164,17 +164,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Update user with KYC information
       await storage.updateUserKYC(userId, {
-        dateOfBirth: new Date(dateOfBirth),
+        dateOfBirth: dateOfBirth,
         socialSecurityNumber,
         occupation,
         employerName,
         annualIncome,
         identityDocumentType,
         identityDocumentNumber,
-        identityDocumentExpiry: new Date(identityDocumentExpiry),
+        identityDocumentExpiry: identityDocumentExpiry,
         proofOfAddressType,
         kycStatus: "requires_review",
-        kycSubmittedAt: new Date(),
+        kycSubmittedAt: new Date().toISOString(),
         kycNotes: `Documents uploaded: ${uploadedDocuments?.join(", ") || "None"}`
       });
 
@@ -193,7 +193,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.updateUserKYC(parseInt(userId), {
         kycStatus: "verified",
-        kycVerifiedAt: new Date(),
+        kycVerifiedAt: new Date().toISOString(),
         kycNotes: adminNotes || "KYC approved by admin"
       });
 

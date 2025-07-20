@@ -320,7 +320,7 @@ export class DatabaseStorage implements IStorage {
       .update(users)
       .set({
         ...kycData,
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       })
       .where(eq(users.id, id));
     const [user] = await db.select().from(users).where(eq(users.id, id));
