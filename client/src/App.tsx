@@ -28,6 +28,14 @@ import Blog from "@/pages/company/blog";
 import Contact from "@/pages/support/contact";
 import Privacy from "@/pages/support/privacy";
 import Security from "@/pages/support/security";
+// Advanced Feature Pages
+import SecurityPage from "@/pages/security";
+import FinancialHealthPage from "@/pages/financial-health";
+import LoansPage from "@/pages/loans";
+import CreditCardsAdvanced from "@/pages/credit-cards";
+import InvestmentsAdvanced from "@/pages/investments";
+import GoalsPage from "@/pages/goals";
+import GamifiedLearningPage from "@/pages/gamified-learning";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -153,6 +161,49 @@ function Router() {
       <Route path="/admin">
         <ProtectedRoute>
           <Admin />
+        </ProtectedRoute>
+      </Route>
+
+      {/* Advanced Feature Routes */}
+      <Route path="/security-center">
+        <ProtectedRoute>
+          <SecurityPage />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/financial-health">
+        <ProtectedRoute>
+          <FinancialHealthPage />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/loans">
+        <ProtectedRoute>
+          <LoansPage />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/credit-cards-advanced">
+        <ProtectedRoute>
+          <CreditCardsAdvanced />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/investments-advanced">
+        <ProtectedRoute>
+          <InvestmentsAdvanced />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/goals">
+        <ProtectedRoute>
+          <GoalsPage />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/learning">
+        <ProtectedRoute>
+          <GamifiedLearningPage />
         </ProtectedRoute>
       </Route>
 

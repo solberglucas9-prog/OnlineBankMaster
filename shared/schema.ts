@@ -164,6 +164,217 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Advanced Security Features
+export const twoFactorAuth = pgTable("two_factor_auth", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  secret: varchar("secret", { length: 32 }).notNull(),
+  backupCodes: text("backup_codes").array(),
+  isEnabled: boolean("is_enabled").default(false),
+  lastUsed: timestamp("last_used"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const smsVerifications = pgTable("sms_verifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  phoneNumber: varchar("phone_number", { length: 20 }).notNull(),
+  code: varchar("code", { length: 6 }).notNull(),
+  purpose: varchar("purpose", { length: 50 }).notNull(), // login, transfer, password_reset
+  isUsed: boolean("is_used").default(false),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const securityLogs = pgTable("security_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  action: varchar("action", { length: 100 }).notNull(),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  userAgent: text("user_agent"),
+  success: boolean("success").notNull(),
+  details: text("details"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Loan Management
+export const loans = pgTable("loans", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  loanType: varchar("loan_type", { length: 50 }).notNull(), // personal, auto, home, business
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  interestRate: decimal("interest_rate", { precision: 5, scale: 2 }).notNull(),
+  termMonths: integer("term_months").notNull(),
+  monthlyPayment: decimal("monthly_payment", { precision: 15, scale: 2 }).notNull(),
+  remainingBalance: decimal("remaining_balance", { precision: 15, scale: 2 }).notNull(),
+  nextPaymentDate: timestamp("next_payment_date"),
+  status: varchar("status", { length: 20 }).default("active").notNull(),
+  applicationDate: timestamp("application_date").defaultNow(),
+  approvalDate: timestamp("approval_date"),
+  disbursementDate: timestamp("disbursement_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const loanPayments = pgTable("loan_payments", {
+  id: serial("id").primaryKey(),
+  loanId: integer("loan_id").references(() => loans.id).notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  principalAmount: decimal("principal_amount", { precision: 15, scale: 2 }).notNull(),
+  interestAmount: decimal("interest_amount", { precision: 15, scale: 2 }).notNull(),
+  paymentDate: timestamp("payment_date").defaultNow(),
+  paymentMethod: varchar("payment_method", { length: 50 }).notNull(),
+  transactionId: varchar("transaction_id", { length: 100 }),
+  status: varchar("status", { length: 20 }).default("completed").notNull(),
+});
+
+// Credit Card Management
+export const creditCards = pgTable("credit_cards", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  cardNumber: varchar("card_number", { length: 19 }).notNull().unique(),
+  cardType: varchar("card_type", { length: 20 }).notNull(), // visa, mastercard, amex
+  creditLimit: decimal("credit_limit", { precision: 15, scale: 2 }).notNull(),
+  availableCredit: decimal("available_credit", { precision: 15, scale: 2 }).notNull(),
+  currentBalance: decimal("current_balance", { precision: 15, scale: 2 }).default("0.00"),
+  minimumPayment: decimal("minimum_payment", { precision: 15, scale: 2 }).default("0.00"),
+  interestRate: decimal("interest_rate", { precision: 5, scale: 2 }).notNull(),
+  status: varchar("status", { length: 20 }).default("active").notNull(),
+  expiryDate: timestamp("expiry_date").notNull(),
+  isLocked: boolean("is_locked").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const creditCardTransactions = pgTable("credit_card_transactions", {
+  id: serial("id").primaryKey(),
+  cardId: integer("card_id").references(() => creditCards.id).notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  merchant: varchar("merchant", { length: 100 }).notNull(),
+  category: varchar("category", { length: 50 }),
+  description: text("description"),
+  transactionDate: timestamp("transaction_date").defaultNow(),
+  status: varchar("status", { length: 20 }).default("completed").notNull(),
+});
+
+// Investment Portfolio
+export const investments = pgTable("investments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  symbol: varchar("symbol", { length: 10 }).notNull(),
+  name: varchar("name", { length: 100 }).notNull(),
+  type: varchar("type", { length: 20 }).notNull(), // stock, bond, etf, mutual_fund
+  quantity: decimal("quantity", { precision: 20, scale: 8 }).notNull(),
+  averageCost: decimal("average_cost", { precision: 15, scale: 2 }).notNull(),
+  currentPrice: decimal("current_price", { precision: 15, scale: 2 }),
+  marketValue: decimal("market_value", { precision: 15, scale: 2 }),
+  gainLoss: decimal("gain_loss", { precision: 15, scale: 2 }),
+  gainLossPercent: decimal("gain_loss_percent", { precision: 5, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const portfolioHistory = pgTable("portfolio_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  totalValue: decimal("total_value", { precision: 15, scale: 2 }).notNull(),
+  totalGainLoss: decimal("total_gain_loss", { precision: 15, scale: 2 }),
+  recordDate: timestamp("record_date").defaultNow(),
+});
+
+// Financial Health & Goals
+export const financialHealthScore = pgTable("financial_health_score", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  overallScore: integer("overall_score").notNull(), // 0-100
+  creditScore: integer("credit_score"),
+  savingsScore: integer("savings_score").notNull(),
+  spendingScore: integer("spending_score").notNull(),
+  investmentScore: integer("investment_score").notNull(),
+  debtScore: integer("debt_score").notNull(),
+  lastCalculated: timestamp("last_calculated").defaultNow(),
+  improvements: text("improvements").array(),
+  achievements: text("achievements").array(),
+});
+
+export const financialGoals = pgTable("financial_goals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  title: varchar("title", { length: 100 }).notNull(),
+  description: text("description"),
+  targetAmount: decimal("target_amount", { precision: 15, scale: 2 }).notNull(),
+  currentAmount: decimal("current_amount", { precision: 15, scale: 2 }).default("0.00"),
+  targetDate: timestamp("target_date").notNull(),
+  category: varchar("category", { length: 50 }).notNull(), // emergency, vacation, home, retirement
+  priority: varchar("priority", { length: 20 }).default("medium").notNull(),
+  status: varchar("status", { length: 20 }).default("active").notNull(),
+  autoSaveEnabled: boolean("auto_save_enabled").default(false),
+  autoSaveAmount: decimal("auto_save_amount", { precision: 15, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const goalContributions = pgTable("goal_contributions", {
+  id: serial("id").primaryKey(),
+  goalId: integer("goal_id").references(() => financialGoals.id).notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  source: varchar("source", { length: 50 }).notNull(), // manual, auto_save, transfer
+  contributionDate: timestamp("contribution_date").defaultNow(),
+});
+
+// Gamified Onboarding
+export const userProgress = pgTable("user_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  currentLevel: integer("current_level").default(1),
+  totalPoints: integer("total_points").default(0),
+  completedTutorials: text("completed_tutorials").array(),
+  badges: text("badges").array(),
+  streakDays: integer("streak_days").default(0),
+  lastActivity: timestamp("last_activity").defaultNow(),
+});
+
+export const tutorials = pgTable("tutorials", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 100 }).notNull(),
+  description: text("description"),
+  category: varchar("category", { length: 50 }).notNull(),
+  difficulty: varchar("difficulty", { length: 20 }).default("beginner"),
+  points: integer("points").default(10),
+  content: text("content").notNull(),
+  videoUrl: varchar("video_url", { length: 255 }),
+  estimatedMinutes: integer("estimated_minutes").default(5),
+  isActive: boolean("is_active").default(true),
+  order: integer("order").default(0),
+});
+
+// AI-Powered Insights
+export const spendingInsights = pgTable("spending_insights", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  category: varchar("category", { length: 50 }).notNull(),
+  amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
+  period: varchar("period", { length: 20 }).notNull(), // weekly, monthly, yearly
+  trend: varchar("trend", { length: 20 }).notNull(), // increasing, decreasing, stable
+  recommendation: text("recommendation"),
+  priority: varchar("priority", { length: 20 }).default("medium"),
+  isViewed: boolean("is_viewed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const aiRecommendations = pgTable("ai_recommendations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // saving, investment, spending, credit
+  title: varchar("title", { length: 100 }).notNull(),
+  description: text("description").notNull(),
+  potentialSavings: decimal("potential_savings", { precision: 15, scale: 2 }),
+  confidence: decimal("confidence", { precision: 3, scale: 2 }).notNull(), // 0.00-1.00
+  priority: varchar("priority", { length: 20 }).default("medium"),
+  status: varchar("status", { length: 20 }).default("active"),
+  isActioned: boolean("is_actioned").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+});
+
 export const paymentProviders = pgTable("payment_providers", {
   id: serial("id").primaryKey(),
   providerName: varchar("provider_name", { length: 100 }).notNull(),
@@ -446,6 +657,46 @@ export type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
 
 // Auth related schemas
 export type LoginData = z.infer<typeof loginSchema>;
+
+// Advanced Features Types
+export type TwoFactorAuth = typeof twoFactorAuth.$inferSelect;
+export type InsertTwoFactorAuth = typeof twoFactorAuth.$inferInsert;
+export type SmsVerification = typeof smsVerifications.$inferSelect;
+export type InsertSmsVerification = typeof smsVerifications.$inferInsert;
+export type SecurityLog = typeof securityLogs.$inferSelect;
+export type InsertSecurityLog = typeof securityLogs.$inferInsert;
+
+export type Loan = typeof loans.$inferSelect;
+export type InsertLoan = typeof loans.$inferInsert;
+export type LoanPayment = typeof loanPayments.$inferSelect;
+export type InsertLoanPayment = typeof loanPayments.$inferInsert;
+
+export type CreditCard = typeof creditCards.$inferSelect;
+export type InsertCreditCard = typeof creditCards.$inferInsert;
+export type CreditCardTransaction = typeof creditCardTransactions.$inferSelect;
+export type InsertCreditCardTransaction = typeof creditCardTransactions.$inferInsert;
+
+export type Investment = typeof investments.$inferSelect;
+export type InsertInvestment = typeof investments.$inferInsert;
+export type PortfolioHistory = typeof portfolioHistory.$inferSelect;
+export type InsertPortfolioHistory = typeof portfolioHistory.$inferInsert;
+
+export type FinancialHealthScore = typeof financialHealthScore.$inferSelect;
+export type InsertFinancialHealthScore = typeof financialHealthScore.$inferInsert;
+export type FinancialGoal = typeof financialGoals.$inferSelect;
+export type InsertFinancialGoal = typeof financialGoals.$inferInsert;
+export type GoalContribution = typeof goalContributions.$inferSelect;
+export type InsertGoalContribution = typeof goalContributions.$inferInsert;
+
+export type UserProgress = typeof userProgress.$inferSelect;
+export type InsertUserProgress = typeof userProgress.$inferInsert;
+export type Tutorial = typeof tutorials.$inferSelect;
+export type InsertTutorial = typeof tutorials.$inferInsert;
+
+export type SpendingInsight = typeof spendingInsights.$inferSelect;
+export type InsertSpendingInsight = typeof spendingInsights.$inferInsert;
+export type AiRecommendation = typeof aiRecommendations.$inferSelect;
+export type InsertAiRecommendation = typeof aiRecommendations.$inferInsert;
 
 // Admin update schemas
 export const adminUserUpdateSchema = z.object({

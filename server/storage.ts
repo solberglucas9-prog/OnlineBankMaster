@@ -12,6 +12,22 @@ import {
   systemSettings,
   paymentProviders,
   paymentTransactions,
+  twoFactorAuth,
+  smsVerifications,
+  securityLogs,
+  loans,
+  loanPayments,
+  creditCards,
+  creditCardTransactions,
+  investments,
+  portfolioHistory,
+  financialHealthScore,
+  financialGoals,
+  goalContributions,
+  userProgress,
+  tutorials,
+  spendingInsights,
+  aiRecommendations,
   type User,
   type InsertUser,
   type Account,
@@ -38,6 +54,38 @@ import {
   type InsertPaymentProvider,
   type PaymentTransaction,
   type InsertPaymentTransaction,
+  type TwoFactorAuth,
+  type InsertTwoFactorAuth,
+  type SmsVerification,
+  type InsertSmsVerification,
+  type SecurityLog,
+  type InsertSecurityLog,
+  type Loan,
+  type InsertLoan,
+  type LoanPayment,
+  type InsertLoanPayment,
+  type CreditCard,
+  type InsertCreditCard,
+  type CreditCardTransaction,
+  type InsertCreditCardTransaction,
+  type Investment,
+  type InsertInvestment,
+  type PortfolioHistory,
+  type InsertPortfolioHistory,
+  type FinancialHealthScore,
+  type InsertFinancialHealthScore,
+  type FinancialGoal,
+  type InsertFinancialGoal,
+  type GoalContribution,
+  type InsertGoalContribution,
+  type UserProgress,
+  type InsertUserProgress,
+  type Tutorial,
+  type InsertTutorial,
+  type SpendingInsight,
+  type InsertSpendingInsight,
+  type AiRecommendation,
+  type InsertAiRecommendation,
   type ProfileUpdateData,
 } from "@shared/schema";
 import { db } from "./db";
@@ -139,6 +187,65 @@ export interface IStorage {
   createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction>;
   updatePaymentTransactionStatus(id: number, status: string, providerTransactionId?: string, adminNotes?: string): Promise<PaymentTransaction>;
   getAllPaymentTransactions(limit?: number, offset?: number): Promise<PaymentTransaction[]>;
+
+  // Advanced Security Methods
+  getTwoFactorAuth(userId: number): Promise<TwoFactorAuth | undefined>;
+  createTwoFactorAuth(data: InsertTwoFactorAuth): Promise<TwoFactorAuth>;
+  updateTwoFactorAuth(userId: number, data: Partial<InsertTwoFactorAuth>): Promise<TwoFactorAuth>;
+  createSmsVerification(data: InsertSmsVerification): Promise<SmsVerification>;
+  verifySmsCode(userId: number, code: string, purpose: string): Promise<boolean>;
+  createSecurityLog(data: InsertSecurityLog): Promise<SecurityLog>;
+  getUserSecurityLogs(userId: number, limit?: number): Promise<SecurityLog[]>;
+
+  // Loan Management Methods
+  getUserLoans(userId: number): Promise<Loan[]>;
+  getLoan(id: number): Promise<Loan | undefined>;
+  createLoan(data: InsertLoan): Promise<Loan>;
+  updateLoan(id: number, data: Partial<InsertLoan>): Promise<Loan>;
+  getLoanPayments(loanId: number): Promise<LoanPayment[]>;
+  createLoanPayment(data: InsertLoanPayment): Promise<LoanPayment>;
+
+  // Credit Card Management Methods
+  getUserCreditCards(userId: number): Promise<CreditCard[]>;
+  getCreditCard(id: number): Promise<CreditCard | undefined>;
+  createCreditCard(data: InsertCreditCard): Promise<CreditCard>;
+  updateCreditCard(id: number, data: Partial<InsertCreditCard>): Promise<CreditCard>;
+  getCreditCardTransactions(cardId: number, limit?: number): Promise<CreditCardTransaction[]>;
+  createCreditCardTransaction(data: InsertCreditCardTransaction): Promise<CreditCardTransaction>;
+
+  // Investment Portfolio Methods
+  getUserInvestments(userId: number): Promise<Investment[]>;
+  getInvestment(id: number): Promise<Investment | undefined>;
+  createInvestment(data: InsertInvestment): Promise<Investment>;
+  updateInvestment(id: number, data: Partial<InsertInvestment>): Promise<Investment>;
+  getUserPortfolioHistory(userId: number, limit?: number): Promise<PortfolioHistory[]>;
+  createPortfolioHistory(data: InsertPortfolioHistory): Promise<PortfolioHistory>;
+
+  // Financial Health & Goals Methods
+  getFinancialHealthScore(userId: number): Promise<FinancialHealthScore | undefined>;
+  createFinancialHealthScore(data: InsertFinancialHealthScore): Promise<FinancialHealthScore>;
+  updateFinancialHealthScore(userId: number, data: Partial<InsertFinancialHealthScore>): Promise<FinancialHealthScore>;
+  getUserFinancialGoals(userId: number): Promise<FinancialGoal[]>;
+  getFinancialGoal(id: number): Promise<FinancialGoal | undefined>;
+  createFinancialGoal(data: InsertFinancialGoal): Promise<FinancialGoal>;
+  updateFinancialGoal(id: number, data: Partial<InsertFinancialGoal>): Promise<FinancialGoal>;
+  getGoalContributions(goalId: number): Promise<GoalContribution[]>;
+  createGoalContribution(data: InsertGoalContribution): Promise<GoalContribution>;
+
+  // Gamified Learning Methods
+  getUserProgress(userId: number): Promise<UserProgress | undefined>;
+  createUserProgress(data: InsertUserProgress): Promise<UserProgress>;
+  updateUserProgress(userId: number, data: Partial<InsertUserProgress>): Promise<UserProgress>;
+  getTutorials(category?: string): Promise<Tutorial[]>;
+  getTutorial(id: number): Promise<Tutorial | undefined>;
+  createTutorial(data: InsertTutorial): Promise<Tutorial>;
+
+  // AI-Powered Insights Methods
+  getUserSpendingInsights(userId: number, limit?: number): Promise<SpendingInsight[]>;
+  createSpendingInsight(data: InsertSpendingInsight): Promise<SpendingInsight>;
+  getUserAiRecommendations(userId: number, limit?: number): Promise<AiRecommendation[]>;
+  createAiRecommendation(data: InsertAiRecommendation): Promise<AiRecommendation>;
+  updateAiRecommendation(id: number, data: Partial<InsertAiRecommendation>): Promise<AiRecommendation>;
 }
 
 export class DatabaseStorage implements IStorage {
