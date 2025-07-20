@@ -10,6 +10,7 @@ import { BillPaymentModal } from "@/components/modals/bill-payment-modal";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { ZelleDepositModal } from "@/components/modals/zelle-deposit-modal";
 import { PayPalDepositModal } from "@/components/modals/paypal-deposit-modal";
+import { KYCStatusCard } from "@/components/dashboard/kyc-status-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -232,6 +233,16 @@ export default function Dashboard() {
             );
           })}
         </div>
+
+        {/* KYC Status Card - Prominent Placement */}
+        {user?.kycStatus !== "verified" && (
+          <div className="mb-8">
+            <KYCStatusCard 
+              kycStatus={user?.kycStatus}
+              firstName={user?.firstName}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}

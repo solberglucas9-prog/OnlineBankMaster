@@ -128,12 +128,12 @@ export function Navigation() {
                   {group.items.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
                       <Link href={item.href}>
-                        <a className={`flex items-center space-x-2 w-full ${
+                        <span className={`flex items-center space-x-2 w-full ${
                           isActive(item.href) ? 'bg-blue-50 text-blue-600' : ''
                         }`}>
                           {item.icon}
                           <span>{item.label}</span>
-                        </a>
+                        </span>
                       </Link>
                     </DropdownMenuItem>
                   ))}
