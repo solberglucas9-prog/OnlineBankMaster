@@ -148,6 +148,20 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
   };
 
   const onSubmit = (data: KYCFormData) => {
+    console.log("Form data:", data);
+    console.log("Form errors:", form.formState.errors);
+    console.log("Uploaded documents:", uploadedDocuments);
+    
+    // Check if all required documents are uploaded
+    if (uploadedDocuments.length === 0) {
+      toast({
+        title: "Documents Required",
+        description: "Please upload both identity document and proof of address before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     submitKYC.mutate(data);
   };
 
@@ -517,6 +531,25 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                     type="submit" 
                     disabled={submitKYC.isPending}
                     className="bg-blue-600 hover:bg-blue-700"
+                    onClick={(e) => {
+                      console.log("Submit button clicked");
+                      const formData = form.getValues();
+                      console.log("Current form values:", formData);
+                      
+                      // Manual validation check
+                      const errors = form.formState.errors;
+                      console.log("Form errors:", errors);
+                      
+                      if (Object.keys(errors).length > 0) {
+                        e.preventDefault();
+                        toast({
+                          title: "Form Validation Error",
+                          description: "Please fill in all required fields in all steps.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                    }}
                   >
                     {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
                   </Button>
