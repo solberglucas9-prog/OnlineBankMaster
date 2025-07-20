@@ -119,8 +119,12 @@ export default function AdminApprovals() {
         return "Wire Transfer";
       case "large_transfer":
         return "Large Transfer";
+      case "enhanced_large_transfer":
+        return "Enhanced Large Transfer";
       case "large_bill_payment":
         return "Large Bill Payment";
+      case "enhanced_bill_payment":
+        return "Enhanced Bill Payment";
       case "zelle_deposit":
         return "Zelle Deposit";
       case "paypal_deposit":

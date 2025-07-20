@@ -208,12 +208,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Insufficient funds" });
       }
 
-      // Check if transfer requires admin approval (amounts over $10,000)
-      if (amount >= 10000) {
+      // Tiered approval system based on amount
+      // $5,000-$9,999: Standard approval
+      // $10,000+: Enhanced approval with additional verification
+      if (amount >= 5000) {
+        const approvalType = amount >= 10000 ? "enhanced_large_transfer" : "large_transfer";
         // Create admin approval request for large transfers
         const approval = await storage.createAdminApproval({
           userId: req.session.userId!,
-          transactionType: "large_transfer",
+          transactionType: approvalType,
           transactionId: 0, // Will be updated after transaction creation
           amount: transferData.amount,
           currency: "USD",
@@ -222,7 +225,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             toAccountId: transferData.toAccountId,
             fromAccountName: fromAccount.accountName,
             toAccountName: toAccount.accountName,
-            description: transferData.description
+            description: transferData.description,
+            approvalTier: amount >= 10000 ? "enhanced" : "standard"
           })
         });
 
@@ -240,10 +244,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update approval with transaction ID
         await storage.updateAdminApproval(approval.id, { transactionId: transaction.id });
 
+        const approvalMessage = amount >= 10000 
+          ? "Enhanced approval required for transfers over $10,000. Additional verification may be requested."
+          : "Large transfer submitted for admin approval. You will be notified once approved.";
+        
         res.json({
           ...transaction,
           approvalId: approval.id,
-          message: "Large transfer submitted for admin approval. You will be notified once approved."
+          message: approvalMessage
         });
       } else {
         // Process transfer immediately for smaller amounts
@@ -320,17 +328,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Insufficient funds" });
       }
 
-      const billPayment = await storage.createBillPayment({
-        userId: req.session.userId!,
-        payeeId: billData.payeeId,
-        fromAccountId: billData.fromAccountId,
-        amount: billData.amount,
-        scheduledDate: new Date(billData.scheduledDate),
-        status: "scheduled",
-        reference: `BILL${nanoid(10)}`,
-      });
+      // Tiered approval system for bill payments
+      // $2,500-$4,999: Standard approval
+      // $5,000+: Enhanced approval with additional verification
+      if (amount >= 2500) {
+        const approvalType = amount >= 5000 ? "enhanced_bill_payment" : "large_bill_payment";
+        
+        // Create admin approval request for large bill payments
+        const approval = await storage.createAdminApproval({
+          userId: req.session.userId!,
+          transactionType: approvalType,
+          transactionId: 0, // Will be updated after bill payment creation
+          amount: billData.amount,
+          currency: "USD",
+          requestDetails: JSON.stringify({
+            payeeId: billData.payeeId,
+            payeeName: payee.payeeName,
+            fromAccountId: billData.fromAccountId,
+            fromAccountName: fromAccount.accountName,
+            scheduledDate: billData.scheduledDate,
+            approvalTier: amount >= 5000 ? "enhanced" : "standard"
+          })
+        });
 
-      res.json(billPayment);
+        // Create pending bill payment
+        const billPayment = await storage.createBillPayment({
+          userId: req.session.userId!,
+          payeeId: billData.payeeId,
+          fromAccountId: billData.fromAccountId,
+          amount: billData.amount,
+          scheduledDate: new Date(billData.scheduledDate),
+          status: "pending_approval",
+          reference: `BILL${nanoid(10)}`,
+        });
+
+        // Update approval with bill payment ID
+        await storage.updateAdminApproval(approval.id, { transactionId: billPayment.id });
+
+        const approvalMessage = amount >= 5000 
+          ? "Enhanced approval required for bill payments over $5,000. Additional verification may be requested."
+          : "Large bill payment submitted for admin approval. You will be notified once approved.";
+
+        res.json({
+          ...billPayment,
+          approvalId: approval.id,
+          message: approvalMessage
+        });
+      } else {
+        // Process bill payment immediately for smaller amounts
+        const billPayment = await storage.createBillPayment({
+          userId: req.session.userId!,
+          payeeId: billData.payeeId,
+          fromAccountId: billData.fromAccountId,
+          amount: billData.amount,
+          scheduledDate: new Date(billData.scheduledDate),
+          status: "scheduled",
+          reference: `BILL${nanoid(10)}`,
+        });
+
+        res.json(billPayment);
+      }
     } catch (error: any) {
       res.status(400).json({ message: error.message || "Bill payment failed" });
     }
@@ -1095,7 +1152,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create payment transaction
+      // Create payment transaction with approval requirement
       const transaction = await storage.createPaymentTransaction({
         userId,
         accountId: depositData.accountId,
@@ -1106,12 +1163,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         processingFee: provider.processingFee,
         senderEmail: depositData.senderEmail,
         senderPhone: depositData.senderPhone,
-        status: 'pending'
+        status: 'pending_approval'
+      });
+
+      // Create admin approval request for all Zelle deposits
+      const approval = await storage.createAdminApproval({
+        userId,
+        transactionType: "zelle_deposit",
+        transactionId: transaction.id,
+        amount: depositData.amount,
+        currency: "USD",
+        requestDetails: JSON.stringify({
+          senderEmail: depositData.senderEmail,
+          senderPhone: depositData.senderPhone,
+          accountId: depositData.accountId,
+          processingFee: provider.processingFee
+        })
       });
 
       res.json({ 
-        message: "Zelle deposit submitted successfully", 
-        transactionId: transaction.id 
+        message: "Zelle deposit submitted for admin approval. You will be notified once approved.", 
+        transactionId: transaction.id,
+        approvalId: approval.id
       });
     } catch (error) {
       console.error("Zelle deposit error:", error);
@@ -1139,7 +1212,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create payment transaction
+      // Create payment transaction with approval requirement
       const transaction = await storage.createPaymentTransaction({
         userId,
         accountId: depositData.accountId,
@@ -1149,12 +1222,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         amount: depositData.amount,
         processingFee: provider.processingFee,
         senderEmail: depositData.senderEmail,
-        status: 'pending'
+        status: 'pending_approval'
+      });
+
+      // Create admin approval request for all PayPal deposits
+      const approval = await storage.createAdminApproval({
+        userId,
+        transactionType: "paypal_deposit",
+        transactionId: transaction.id,
+        amount: depositData.amount,
+        currency: "USD",
+        requestDetails: JSON.stringify({
+          senderEmail: depositData.senderEmail,
+          accountId: depositData.accountId,
+          processingFee: provider.processingFee
+        })
       });
 
       res.json({ 
-        message: "PayPal deposit submitted successfully", 
-        transactionId: transaction.id 
+        message: "PayPal deposit submitted for admin approval. You will be notified once approved.", 
+        transactionId: transaction.id,
+        approvalId: approval.id
       });
     } catch (error) {
       console.error("PayPal deposit error:", error);
