@@ -266,16 +266,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
-    const result = await db.insert(transactions).values(insertTransaction);
-    const transactionId = result[0].insertId;
-    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, transactionId));
+    const [transaction] = await db.insert(transactions).values(insertTransaction).returning();
     return transaction;
   }
 
   async processTransfer(transferData: InsertTransaction): Promise<Transaction> {
-    const result = await db.insert(transactions).values(transferData);
-    const transactionId = result[0].insertId;
-    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, transactionId));
+    const [transaction] = await db.insert(transactions).values(transferData).returning();
     return transaction;
   }
 
@@ -290,9 +286,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPayee(insertPayee: InsertPayee): Promise<Payee> {
-    const result = await db.insert(payees).values(insertPayee);
-    const payeeId = result[0].insertId;
-    const [payee] = await db.select().from(payees).where(eq(payees.id, payeeId));
+    const [payee] = await db.insert(payees).values(insertPayee).returning();
     return payee;
   }
 
@@ -311,7 +305,7 @@ export class DatabaseStorage implements IStorage {
         createdAt: billPayments.createdAt,
         payee: {
           id: payees.id,
-          payeeName: payees.payeeName,
+          name: payees.name,
         },
       })
       .from(billPayments)
@@ -321,9 +315,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment> {
-    const result = await db.insert(billPayments).values(insertBillPayment);
-    const billPaymentId = result[0].insertId;
-    const [billPayment] = await db.select().from(billPayments).where(eq(billPayments.id, billPaymentId));
+    const [billPayment] = await db.insert(billPayments).values(insertBillPayment).returning();
     return billPayment;
   }
 
@@ -338,9 +330,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createWireTransfer(insertWireTransfer: InsertWireTransfer): Promise<WireTransfer> {
-    const result = await db.insert(wireTransfers).values(insertWireTransfer);
-    const wireTransferId = result[0].insertId;
-    const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, wireTransferId));
+    const [wireTransfer] = await db.insert(wireTransfers).values(insertWireTransfer).returning();
     return wireTransfer;
   }
 
@@ -360,9 +350,9 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(wireTransfers)
       .set({
-        feePaymentStatus: "paid",
+        feePaymentConfirmed: true,
         feeTransactionId,
-        approvedBy: adminUserId,
+        adminUserId,
       })
       .where(eq(wireTransfers.id, id));
     const [wireTransfer] = await db.select().from(wireTransfers).where(eq(wireTransfers.id, id));
@@ -397,9 +387,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCryptoWallet(insertWallet: InsertCryptoWallet): Promise<CryptoWallet> {
-    const result = await db.insert(cryptoWallets).values(insertWallet);
-    const walletId = result[0].insertId;
-    const [wallet] = await db.select().from(cryptoWallets).where(eq(cryptoWallets.id, walletId));
+    const [wallet] = await db.insert(cryptoWallets).values(insertWallet).returning();
     return wallet;
   }
 
@@ -427,9 +415,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCryptoTransaction(insertTransaction: InsertCryptoTransaction): Promise<CryptoTransaction> {
-    const result = await db.insert(cryptoTransactions).values(insertTransaction);
-    const transactionId = result[0].insertId;
-    const [transaction] = await db.select().from(cryptoTransactions).where(eq(cryptoTransactions.id, transactionId));
+    const [transaction] = await db.insert(cryptoTransactions).values(insertTransaction).returning();
     return transaction;
   }
 
@@ -516,9 +502,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAdminLog(insertLog: InsertAdminLog): Promise<AdminLog> {
-    const result = await db.insert(adminLogs).values(insertLog);
-    const logId = result[0].insertId;
-    const [log] = await db.select().from(adminLogs).where(eq(adminLogs.id, logId));
+    const [log] = await db.insert(adminLogs).values(insertLog).returning();
     return log;
   }
 
@@ -551,9 +535,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPaymentNotice(insertNotice: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
-    const result = await db.insert(thirdPartyPaymentNotices).values(insertNotice);
-    const noticeId = result[0].insertId;
-    const [notice] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, noticeId));
+    const [notice] = await db.insert(thirdPartyPaymentNotices).values(insertNotice).returning();
     return notice;
   }
 
@@ -576,9 +558,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createNoticeTemplate(insertTemplate: InsertThirdPartyPaymentNotice): Promise<ThirdPartyPaymentNotice> {
-    const result = await db.insert(thirdPartyPaymentNotices).values({ ...insertTemplate, isTemplate: true });
-    const templateId = result[0].insertId;
-    const [template] = await db.select().from(thirdPartyPaymentNotices).where(eq(thirdPartyPaymentNotices.id, templateId));
+    const [template] = await db.insert(thirdPartyPaymentNotices).values({ ...insertTemplate, isTemplate: true }).returning();
     return template;
   }
 
@@ -591,7 +571,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
-    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.settingKey, key));
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
     return setting || undefined;
   }
 
@@ -599,19 +579,17 @@ export class DatabaseStorage implements IStorage {
     await db
       .update(systemSettings)
       .set({
-        settingValue: value,
+        value: value,
         updatedBy,
         updatedAt: new Date(),
       })
-      .where(eq(systemSettings.settingKey, key));
-    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.settingKey, key));
+      .where(eq(systemSettings.key, key));
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
     return setting;
   }
 
   async createSystemSetting(insertSetting: InsertSystemSetting): Promise<SystemSetting> {
-    const result = await db.insert(systemSettings).values(insertSetting);
-    const settingId = result[0].insertId;
-    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.id, settingId));
+    const [setting] = await db.insert(systemSettings).values(insertSetting).returning();
     return setting;
   }
 
@@ -634,9 +612,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPaymentProvider(insertProvider: InsertPaymentProvider): Promise<PaymentProvider> {
-    const result = await db.insert(paymentProviders).values(insertProvider);
-    const providerId = result[0].insertId;
-    const [provider] = await db.select().from(paymentProviders).where(eq(paymentProviders.id, providerId));
+    const [provider] = await db.insert(paymentProviders).values(insertProvider).returning();
     return provider;
   }
 
@@ -669,9 +645,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPaymentTransaction(insertTransaction: InsertPaymentTransaction): Promise<PaymentTransaction> {
-    const result = await db.insert(paymentTransactions).values(insertTransaction);
-    const transactionId = result[0].insertId;
-    const [transaction] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, transactionId));
+    const [transaction] = await db.insert(paymentTransactions).values(insertTransaction).returning();
     return transaction;
   }
 
@@ -682,7 +656,7 @@ export class DatabaseStorage implements IStorage {
         status,
         providerTransactionId,
         adminNotes,
-        updatedAt: new Date(),
+        processedAt: new Date(),
       })
       .where(eq(paymentTransactions.id, id));
     const [transaction] = await db.select().from(paymentTransactions).where(eq(paymentTransactions.id, id));
