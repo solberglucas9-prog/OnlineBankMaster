@@ -70,9 +70,9 @@ export function Navigation() {
       label: "Wealth & Insights",
       icon: <TrendingUp className="h-4 w-4" />,
       items: [
-        { href: "/investment-portfolio", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
-        { href: "/loan-management", label: "Loans", icon: <PiggyBank className="h-4 w-4" /> },
-        { href: "/analytics-dashboard", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+        { href: "/investments-advanced", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/loans", label: "Loans", icon: <PiggyBank className="h-4 w-4" /> },
+        { href: "/advanced-analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
         { href: "/ai-financial-coach", label: "AI Coach", icon: <Brain className="h-4 w-4" /> },
       ]
     },
@@ -80,11 +80,11 @@ export function Navigation() {
       label: "Advanced Banking",
       icon: <BarChart3 className="h-4 w-4" />,
       items: [
-        { href: "/security", label: "Security Center", icon: <Shield className="h-4 w-4" /> },
+        { href: "/security-center", label: "Security Center", icon: <Shield className="h-4 w-4" /> },
         { href: "/financial-health", label: "Financial Health", icon: <TrendingUp className="h-4 w-4" /> },
-        { href: "/loans", label: "Loan Center", icon: <PiggyBank className="h-4 w-4" /> },
+        { href: "/enhanced-loan-management", label: "Loan Center", icon: <PiggyBank className="h-4 w-4" /> },
         { href: "/credit-cards-advanced", label: "Credit Cards", icon: <CreditCard className="h-4 w-4" /> },
-        { href: "/investments-advanced", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
+        { href: "/enhanced-investment-portfolio", label: "Investments", icon: <TrendingUp className="h-4 w-4" /> },
         { href: "/goals", label: "Goal Tracking", icon: <TrendingUp className="h-4 w-4" /> },
         { href: "/learning", label: "Learning Center", icon: <Brain className="h-4 w-4" /> },
       ]
