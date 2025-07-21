@@ -52,6 +52,12 @@ import AnimatedCreditScore from "@/pages/animated-credit-score";
 import SocialSharing from "@/pages/social-sharing";
 import EnhancedInvestmentPortfolio from "@/pages/enhanced-investment-portfolio";
 import EnhancedLoanManagement from "@/pages/enhanced-loan-management";
+// New Advanced Features
+import AIFinancialAdvisor from "@/pages/ai-financial-advisor";
+import SmartBudgeting from "@/pages/smart-budgeting";
+import AdvancedFraudDetection from "@/pages/advanced-fraud-detection";
+import RealTimeNotifications from "@/pages/real-time-notifications";
+import ExpenseTracking from "@/pages/expense-tracking";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -311,6 +317,37 @@ function Router() {
       <Route path="/enhanced-loan-management">
         <ProtectedRoute>
           <EnhancedLoanManagement />
+        </ProtectedRoute>
+      </Route>
+
+      {/* Additional Advanced Features */}
+      <Route path="/ai-financial-advisor-advanced">
+        <ProtectedRoute>
+          <AIFinancialAdvisor />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/smart-budgeting">
+        <ProtectedRoute>
+          <SmartBudgeting />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/advanced-fraud-detection">
+        <ProtectedRoute>
+          <AdvancedFraudDetection />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/real-time-notifications">
+        <ProtectedRoute>
+          <RealTimeNotifications />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/expense-tracking">
+        <ProtectedRoute>
+          <ExpenseTracking />
         </ProtectedRoute>
       </Route>
 

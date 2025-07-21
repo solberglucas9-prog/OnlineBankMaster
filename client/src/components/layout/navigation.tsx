@@ -27,7 +27,10 @@ import {
   Brain,
   Banknote,
   PiggyBank,
-  Settings
+  Settings,
+  Target,
+  Bell,
+  Receipt
 } from "lucide-react";
 import { formatDateTime } from "@/lib/auth";
 
@@ -98,6 +101,17 @@ export function Navigation() {
         { href: "/social-sharing", label: "Social Sharing", icon: <Send className="h-4 w-4" /> },
         { href: "/enhanced-investment-portfolio", label: "Enhanced Investments", icon: <TrendingUp className="h-4 w-4" /> },
         { href: "/enhanced-loan-management", label: "Enhanced Loans", icon: <PiggyBank className="h-4 w-4" /> },
+      ]
+    },
+    {
+      label: "Advanced Functions",
+      icon: <Brain className="h-4 w-4" />,
+      items: [
+        { href: "/ai-financial-advisor-advanced", label: "AI Financial Advisor", icon: <Brain className="h-4 w-4" /> },
+        { href: "/smart-budgeting", label: "Smart Budgeting", icon: <Target className="h-4 w-4" /> },
+        { href: "/advanced-fraud-detection", label: "Fraud Detection", icon: <Shield className="h-4 w-4" /> },
+        { href: "/real-time-notifications", label: "Live Notifications", icon: <Bell className="h-4 w-4" /> },
+        { href: "/expense-tracking", label: "Expense Tracking", icon: <Receipt className="h-4 w-4" /> },
       ]
     },
     {
@@ -221,7 +235,7 @@ export function Navigation() {
                   )}
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout}>
+                <DropdownMenuItem onClick={() => logout()}>
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign out
                 </DropdownMenuItem>
