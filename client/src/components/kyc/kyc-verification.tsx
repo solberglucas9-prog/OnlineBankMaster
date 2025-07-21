@@ -153,12 +153,26 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
   };
 
   const onSubmit = (data: KYCFormData) => {
+    console.log("=== KYC FORM SUBMISSION ===");
     console.log("Form data:", data);
     console.log("Form errors:", form.formState.errors);
     console.log("Uploaded documents:", uploadedDocuments);
+    console.log("Current step:", step);
+    console.log("User ID:", userId);
+    
+    // Check if we're on the final step
+    if (step !== 3) {
+      toast({
+        title: "Form Not Complete",
+        description: "Please complete all steps before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     // Additional client-side validation
     if (!data.dateOfBirth) {
+      console.log("Missing date of birth");
       toast({
         title: "Missing Date of Birth",
         description: "Please select your date of birth.",
@@ -168,6 +182,7 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
     }
     
     if (!data.identityDocumentExpiry) {
+      console.log("Missing document expiry");
       toast({
         title: "Missing Document Expiry Date",
         description: "Please enter the expiry date for your identity document.",
@@ -178,6 +193,7 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
     
     // Check if all required documents are uploaded
     if (uploadedDocuments.length < 2) {
+      console.log("Missing documents, count:", uploadedDocuments.length);
       toast({
         title: "Documents Required",
         description: "Please upload both identity document and proof of address before submitting.",
@@ -186,6 +202,7 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
       return;
     }
     
+    console.log("All validations passed, submitting to API...");
     submitKYC.mutate(data);
   };
 
@@ -555,6 +572,12 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                     type="submit" 
                     disabled={submitKYC.isPending}
                     className="bg-blue-600 hover:bg-blue-700"
+                    onClick={() => {
+                      console.log("Submit button clicked!");
+                      console.log("Current form values:", form.getValues());
+                      console.log("Form is valid:", form.formState.isValid);
+                      console.log("Form errors:", form.formState.errors);
+                    }}
                   >
                     {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
                   </Button>
