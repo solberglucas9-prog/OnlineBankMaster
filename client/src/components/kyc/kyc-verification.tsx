@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { kycSubmissionSchema, type KYCSubmission } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -39,27 +40,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const kycSchema = z.object({
-  dateOfBirth: z.string().min(1, "Date of birth is required").refine((val) => {
-    if (!val) return false;
-    const date = new Date(val);
-    return !isNaN(date.getTime()) && date < new Date();
-  }, "Please enter a valid date of birth"),
-  socialSecurityNumber: z.string().min(9, "Valid SSN is required").max(11),
-  occupation: z.string().min(1, "Occupation is required"),
-  employerName: z.string().min(1, "Employer name is required"),
-  annualIncome: z.string().min(1, "Annual income is required"),
-  identityDocumentType: z.string().min(1, "Identity document type is required"),
-  identityDocumentNumber: z.string().min(1, "Document number is required"),
-  identityDocumentExpiry: z.string().min(1, "Document expiry date is required").refine((val) => {
-    if (!val) return false;
-    const date = new Date(val);
-    return !isNaN(date.getTime()) && date > new Date();
-  }, "Document expiry date must be in the future"),
-  proofOfAddressType: z.string().min(1, "Proof of address type is required"),
-});
-
-type KYCFormData = z.infer<typeof kycSchema>;
+type KYCFormData = KYCSubmission;
 
 interface KYCVerificationProps {
   userId: number;
@@ -74,7 +55,8 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
   const queryClient = useQueryClient();
 
   const form = useForm<KYCFormData>({
-    resolver: zodResolver(kycSchema),
+    resolver: zodResolver(kycSubmissionSchema),
+    mode: "onChange",
     defaultValues: {
       dateOfBirth: "",
       socialSecurityNumber: "",
@@ -85,16 +67,14 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
       identityDocumentNumber: "",
       identityDocumentExpiry: "",
       proofOfAddressType: "",
+      uploadedDocuments: [],
     },
   });
 
   const submitKYC = useMutation({
-    mutationFn: async (data: KYCFormData) => {
-      return await apiRequest("/api/kyc/submit", "POST", {
-        ...data,
-        userId,
-        uploadedDocuments,
-      });
+    mutationFn: async (data: any) => {
+      console.log("Sending to API:", data);
+      return await apiRequest("/api/kyc/submit", "POST", data);
     },
     onSuccess: () => {
       toast({
@@ -141,7 +121,12 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
       
       // Simulate document upload - in production, upload to secure storage
       const fileName = `${docType}_${Date.now()}_${file.name}`;
-      setUploadedDocuments(prev => [...prev, fileName]);
+      const newDocuments = [...uploadedDocuments, fileName];
+      setUploadedDocuments(newDocuments);
+      
+      // Update form with uploaded documents
+      form.setValue("uploadedDocuments", newDocuments);
+      
       toast({
         title: "Document Uploaded Successfully",
         description: `${docType === 'identity' ? 'Identity document' : 'Proof of address'} has been uploaded.`,
@@ -170,40 +155,16 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
       return;
     }
     
-    // Additional client-side validation
-    if (!data.dateOfBirth) {
-      console.log("Missing date of birth");
-      toast({
-        title: "Missing Date of Birth",
-        description: "Please select your date of birth.",
-        variant: "destructive",
-      });
-      return;
-    }
+    // Ensure uploaded documents are included in submission
+    const submissionData = {
+      ...data,
+      uploadedDocuments: uploadedDocuments,
+      userId: userId
+    };
     
-    if (!data.identityDocumentExpiry) {
-      console.log("Missing document expiry");
-      toast({
-        title: "Missing Document Expiry Date",
-        description: "Please enter the expiry date for your identity document.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // Check if all required documents are uploaded
-    if (uploadedDocuments.length < 2) {
-      console.log("Missing documents, count:", uploadedDocuments.length);
-      toast({
-        title: "Documents Required",
-        description: "Please upload both identity document and proof of address before submitting.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
+    console.log("Final submission data:", submissionData);
     console.log("All validations passed, submitting to API...");
-    submitKYC.mutate(data);
+    submitKYC.mutate(submissionData);
   };
 
   const documentTypes = [

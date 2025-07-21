@@ -22,7 +22,8 @@ import {
   insertPayeeSchema,
   zelleDepositSchema,
   paypalDepositSchema,
-  paymentProviderSchema
+  paymentProviderSchema,
+  kycSubmissionSchema
 } from "@shared/schema";
 import { nanoid } from "nanoid";
 import { getThirdPartyPaymentProvider } from "./third-party-payment";
@@ -149,6 +150,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/kyc/submit", requireAuth, async (req, res) => {
     try {
       const userId = req.session.userId!;
+      console.log("KYC submission received for user:", userId);
+      console.log("Request body:", req.body);
+      
+      // Validate the request body
+      const validatedData = kycSubmissionSchema.parse(req.body);
+      console.log("Validated data:", validatedData);
+      
       const {
         dateOfBirth,
         socialSecurityNumber,
@@ -160,7 +168,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         identityDocumentExpiry,
         proofOfAddressType,
         uploadedDocuments
-      } = req.body;
+      } = validatedData;
 
       // Update user with KYC information
       await storage.updateUserKYC(userId, {

@@ -703,6 +703,22 @@ export const profileUpdateSchema = insertUserSchema.pick({
 
 export type ProfileUpdateData = z.infer<typeof profileUpdateSchema>;
 
+// KYC submission schema
+export const kycSubmissionSchema = z.object({
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
+  socialSecurityNumber: z.string().min(9, "Valid SSN is required").max(11),
+  occupation: z.string().min(1, "Occupation is required"),
+  employerName: z.string().min(1, "Employer name is required"),
+  annualIncome: z.string().min(1, "Annual income is required"),
+  identityDocumentType: z.string().min(1, "Identity document type is required"),
+  identityDocumentNumber: z.string().min(1, "Document number is required"),
+  identityDocumentExpiry: z.string().min(1, "Document expiry date is required"),
+  proofOfAddressType: z.string().min(1, "Proof of address type is required"),
+  uploadedDocuments: z.array(z.string()).optional().default([]),
+});
+
+export type KYCSubmission = z.infer<typeof kycSubmissionSchema>;
+
 // Auth related schemas
 export type LoginData = z.infer<typeof loginSchema>;
 
