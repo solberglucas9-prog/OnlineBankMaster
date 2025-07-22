@@ -238,8 +238,8 @@ export default function Dashboard() {
         {user?.kycStatus !== "verified" && (
           <div className="mb-8">
             <KYCStatusCard 
-              kycStatus={user?.kycStatus}
-              firstName={user?.firstName}
+              kycStatus={user?.kycStatus || undefined}
+              firstName={user?.firstName || undefined}
             />
           </div>
         )}
@@ -332,7 +332,7 @@ export default function Dashboard() {
                         </div>
                         <div>
                           <p className="font-semibold text-gray-900 capitalize">{transaction.type}</p>
-                          <p className="text-sm text-gray-500">{formatDateTime(transaction.createdAt)}</p>
+                          <p className="text-sm text-gray-500">{formatDateTime(transaction.createdAt || new Date())}</p>
                         </div>
                       </div>
                       <div className="text-right">

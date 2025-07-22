@@ -15,7 +15,7 @@ export default function Transfers() {
     queryKey: ["/api/transactions"],
   });
 
-  const transferTransactions = transactions.filter(tx => tx.type === 'transfer');
+  const transferTransactions = (transactions as any[]).filter((tx: any) => tx.type === 'transfer');
 
   return (
     <div className="min-h-screen bg-gray-50">

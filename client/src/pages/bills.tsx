@@ -49,9 +49,9 @@ export default function Bills() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {payees.length > 0 ? (
+                {(payees as any[]).length > 0 ? (
                   <div className="space-y-3">
-                    {payees.map((payee) => (
+                    {(payees as any[]).map((payee: any) => (
                       <div
                         key={payee.id}
                         className="p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
@@ -90,9 +90,9 @@ export default function Bills() {
                 <CardTitle>Payment History</CardTitle>
               </CardHeader>
               <CardContent>
-                {billPayments.length > 0 ? (
+                {(billPayments as any[]).length > 0 ? (
                   <div className="space-y-4">
-                    {billPayments.map((payment) => (
+                    {(billPayments as any[]).map((payment: any) => (
                       <div
                         key={payment.id}
                         className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
