@@ -18,7 +18,6 @@ import Crypto from "@/pages/crypto";
 import Cards from "@/pages/cards";
 import Admin from "@/pages/admin";
 import AdminApprovals from "@/pages/admin-approvals";
-import SecurityDashboard from "@/pages/security-dashboard";
 import LoanManagement from "@/pages/loan-management";
 import InvestmentPortfolio from "@/pages/investment-portfolio";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
@@ -58,6 +57,7 @@ import SmartBudgeting from "@/pages/smart-budgeting";
 import AdvancedFraudDetection from "@/pages/advanced-fraud-detection";
 import RealTimeNotifications from "@/pages/real-time-notifications";
 import ExpenseTracking from "@/pages/expense-tracking";
+import SecurityDashboard from "@/pages/security-dashboard";
 import { ProfileModal } from "@/components/modals/profile-modal";
 import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -348,6 +348,12 @@ function Router() {
       <Route path="/expense-tracking">
         <ProtectedRoute>
           <ExpenseTracking />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/security-dashboard">
+        <ProtectedRoute>
+          <SecurityDashboard />
         </ProtectedRoute>
       </Route>
 
