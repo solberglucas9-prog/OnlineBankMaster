@@ -142,17 +142,56 @@ export function Navigation() {
           <div className="flex items-center">
             <Link href="/dashboard">
               <a className="group flex items-center transition-all duration-300 hover:scale-105">
-                <div className="relative">
-                  <University className="h-8 w-8 text-blue-600 mr-3 transition-all duration-300 group-hover:text-blue-700" />
-                  <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
+                {/* Advanced Professional Logo */}
+                <div className="relative mr-4">
+                  {/* Outer Ring with Gradient */}
+                  <div className="relative w-12 h-12 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-xl shadow-lg shadow-blue-500/25 group-hover:shadow-xl group-hover:shadow-blue-500/30 transition-all duration-300">
+                    {/* Inner Geometric Pattern */}
+                    <div className="absolute inset-1 bg-gradient-to-br from-white to-blue-50 rounded-lg flex items-center justify-center">
+                      {/* Central Banking Symbol */}
+                      <div className="relative">
+                        {/* Main Building Structure */}
+                        <div className="w-6 h-6 relative">
+                          {/* Base Foundation */}
+                          <div className="absolute bottom-0 w-full h-1 bg-gradient-to-r from-blue-700 to-indigo-700 rounded-sm"></div>
+                          {/* Main Pillars */}
+                          <div className="absolute bottom-1 left-0 w-1 h-4 bg-gradient-to-t from-blue-600 to-blue-500 rounded-t-sm"></div>
+                          <div className="absolute bottom-1 left-2 w-1 h-5 bg-gradient-to-t from-indigo-600 to-indigo-500 rounded-t-sm"></div>
+                          <div className="absolute bottom-1 left-4 w-1 h-4 bg-gradient-to-t from-purple-600 to-purple-500 rounded-t-sm"></div>
+                          <div className="absolute bottom-1 right-0 w-1 h-3 bg-gradient-to-t from-blue-500 to-blue-400 rounded-t-sm"></div>
+                          {/* Top Crown */}
+                          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-1 bg-gradient-to-r from-amber-500 to-yellow-500 rounded-full shadow-sm"></div>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Glow Effect */}
+                    <div className="absolute -inset-1 bg-gradient-to-br from-blue-600/20 via-indigo-600/20 to-purple-600/20 rounded-xl opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500"></div>
+                  </div>
+                  {/* Floating Elements */}
+                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-gradient-to-br from-amber-400 to-yellow-500 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-700 delay-100"></div>
+                  <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-700 delay-200"></div>
                 </div>
+                
+                {/* Enhanced Typography */}
                 <div className="flex flex-col">
-                  <span className="text-xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent group-hover:from-blue-700 group-hover:to-indigo-600 transition-all duration-300">
-                    Capital Bankers
-                  </span>
-                  <span className="text-xs text-slate-500 font-medium tracking-wide">
-                    EXECUTIVE BANKING
-                  </span>
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-2xl font-black bg-gradient-to-r from-slate-800 via-blue-800 to-indigo-800 bg-clip-text text-transparent group-hover:from-blue-700 group-hover:via-indigo-700 group-hover:to-purple-700 transition-all duration-300 tracking-tight">
+                      Capital
+                    </span>
+                    <span className="text-2xl font-black bg-gradient-to-r from-indigo-800 via-purple-800 to-slate-800 bg-clip-text text-transparent group-hover:from-purple-700 group-hover:via-blue-700 group-hover:to-indigo-700 transition-all duration-300 tracking-tight">
+                      Bankers
+                    </span>
+                  </div>
+                  <div className="flex items-center space-x-1 mt-0.5">
+                    <div className="w-4 h-px bg-gradient-to-r from-blue-500 to-indigo-500"></div>
+                    <span className="text-xs font-bold text-slate-600 tracking-[0.2em] group-hover:text-blue-600 transition-colors duration-300">
+                      EXECUTIVE
+                    </span>
+                    <span className="text-xs font-light text-slate-500 tracking-[0.15em]">
+                      BANKING
+                    </span>
+                    <div className="w-4 h-px bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                  </div>
                 </div>
               </a>
             </Link>
