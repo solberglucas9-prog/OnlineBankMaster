@@ -256,41 +256,59 @@ export function Navigation() {
                 <DropdownMenuTrigger asChild>
                   <Button 
                     variant="ghost" 
-                    className="group relative flex items-center space-x-2 px-4 py-2 text-sm font-semibold text-slate-700 hover:text-blue-700 transition-all duration-300 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-indigo-50/50 rounded-lg border border-transparent hover:border-blue-200/50"
+                    className="group relative flex items-center space-x-2 px-5 py-3 text-sm font-bold text-slate-800 hover:text-blue-700 transition-all duration-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 rounded-xl border border-slate-200/30 hover:border-blue-300/60 shadow-sm hover:shadow-lg hover:shadow-blue-500/10"
                   >
                     <div className="relative">
                       {group.icon}
                       <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 to-indigo-500 rounded opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
                     </div>
                     <span className="tracking-wide">{group.label}</span>
-                    <ChevronDown className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
+                    <ChevronDown className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180 text-blue-600" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent 
                   align="start" 
-                  className="w-64 bg-white/95 backdrop-blur-lg border border-slate-200/60 shadow-2xl shadow-slate-900/10 rounded-xl"
+                  className="w-80 bg-white/98 backdrop-blur-xl border border-slate-200/80 shadow-2xl shadow-slate-900/15 rounded-2xl overflow-hidden"
+                  sideOffset={8}
                 >
-                  <DropdownMenuLabel className="font-bold text-slate-800 text-base px-4 py-3 bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-t-xl border-b border-slate-100">
-                    {group.label}
+                  <DropdownMenuLabel className="font-black text-slate-800 text-lg px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/70 to-indigo-50/70 border-b border-slate-200/60">
+                    <div className="flex items-center space-x-2">
+                      <div className="p-1.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-lg">
+                        {group.icon}
+                        <span className="sr-only">{group.label}</span>
+                      </div>
+                      <span className="bg-gradient-to-r from-slate-800 to-blue-800 bg-clip-text text-transparent">
+                        {group.label}
+                      </span>
+                    </div>
                   </DropdownMenuLabel>
-                  <div className="p-2 space-y-1">
+                  <div className="p-3 space-y-2">
                     {group.items.map((item) => (
                       <DropdownMenuItem key={item.href} asChild className="p-0">
                         <Link href={item.href}>
-                          <a className={`group flex items-center space-x-3 w-full px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                          <a className={`group flex items-center space-x-4 w-full px-4 py-3.5 rounded-xl text-sm font-semibold transition-all duration-300 border ${
                             isActive(item.href) 
-                              ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25' 
-                              : 'text-slate-700 hover:text-blue-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/50 hover:shadow-md hover:shadow-blue-500/10'
+                              ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-xl shadow-blue-500/30 border-blue-400/30 transform scale-[1.02]' 
+                              : 'text-slate-700 hover:text-blue-700 hover:bg-gradient-to-r hover:from-blue-50/80 hover:to-indigo-50/60 hover:shadow-lg hover:shadow-blue-500/15 border-transparent hover:border-blue-200/40 hover:transform hover:scale-[1.01]'
                           }`}>
-                            <div className="relative">
-                              {item.icon}
-                              <div className={`absolute -inset-1 rounded transition-opacity duration-300 ${
+                            <div className="relative flex-shrink-0">
+                              <div className={`p-2 rounded-lg transition-all duration-300 ${
                                 isActive(item.href) 
-                                  ? 'bg-white/20 opacity-100 blur-sm' 
-                                  : 'bg-blue-500 opacity-0 group-hover:opacity-10 blur-sm'
+                                  ? 'bg-white/20 shadow-lg' 
+                                  : 'bg-blue-50/50 group-hover:bg-blue-100/70 group-hover:shadow-md'
+                              }`}>
+                                {item.icon}
+                              </div>
+                              <div className={`absolute -inset-1 rounded-lg transition-opacity duration-300 ${
+                                isActive(item.href) 
+                                  ? 'bg-white/30 opacity-100 blur-sm' 
+                                  : 'bg-blue-500 opacity-0 group-hover:opacity-20 blur-sm'
                               }`}></div>
                             </div>
-                            <span className="tracking-wide">{item.label}</span>
+                            <span className="tracking-wide flex-grow">{item.label}</span>
+                            {isActive(item.href) && (
+                              <div className="w-2 h-2 bg-white rounded-full shadow-sm"></div>
+                            )}
                           </a>
                         </Link>
                       </DropdownMenuItem>
@@ -313,7 +331,7 @@ export function Navigation() {
                       <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
                     </div>
                     <span className="tracking-wide">Admin</span>
-                    <ChevronDown className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
+                    <ChevronDown className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180 text-amber-600" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent 
