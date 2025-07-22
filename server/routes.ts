@@ -1919,34 +1919,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Send SMS verification endpoint
-  app.post("/api/security/sms/send", requireAuth, async (req, res) => {
+  // Send email verification endpoint
+  app.post("/api/security/email/send", requireAuth, async (req, res) => {
     try {
-      const { phoneNumber, purpose } = req.body;
+      const { email, purpose } = req.body;
       
       // Generate 6-digit code and simulate sending
       const code = Math.floor(100000 + Math.random() * 900000).toString();
-      console.log(`SMS Code for ${phoneNumber}: ${code} (Purpose: ${purpose})`);
+      console.log(`Email Code for ${email}: ${code} (Purpose: ${purpose})`);
       
       res.json({ message: "Verification code sent successfully" });
     } catch (error: any) {
-      res.status(500).json({ message: error.message || "Failed to send SMS" });
+      res.status(500).json({ message: error.message || "Failed to send email" });
     }
   });
 
-  // Verify SMS code endpoint
-  app.post("/api/security/sms/verify", requireAuth, async (req, res) => {
+  // Verify email code endpoint
+  app.post("/api/security/email/verify", requireAuth, async (req, res) => {
     try {
       const { code, purpose } = req.body;
       
       // For demo purposes, accept any 6-digit code
       if (code && code.length === 6) {
-        res.json({ message: "SMS verification successful", verified: true });
+        res.json({ message: "Email verification successful", verified: true });
       } else {
         res.status(400).json({ message: "Invalid verification code", verified: false });
       }
     } catch (error: any) {
-      res.status(500).json({ message: error.message || "Failed to verify SMS" });
+      res.status(500).json({ message: error.message || "Failed to verify email" });
     }
   });
 

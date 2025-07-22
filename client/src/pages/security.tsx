@@ -18,7 +18,7 @@ export default function SecurityPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [email, setEmail] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [twoFactorCode, setTwoFactorCode] = useState("");
 
@@ -40,9 +40,12 @@ export default function SecurityPage() {
     mutationFn: async (data: { enabled: boolean; code?: string }) => {
       return await apiRequest("/api/security/2fa/toggle", "POST", data);
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/security/status"] });
-      toast({ title: "2FA settings updated successfully" });
+      toast({ 
+        title: "2FA settings updated successfully",
+        description: data?.message || "Settings have been updated"
+      });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -56,17 +59,21 @@ export default function SecurityPage() {
         }, 500);
         return;
       }
-      toast({ title: "Failed to update 2FA settings", variant: "destructive" });
+      toast({ 
+        title: "Failed to update 2FA settings", 
+        description: "Please try again later",
+        variant: "destructive" 
+      });
     },
   });
 
-  // Send SMS verification
-  const sendSMSMutation = useMutation({
-    mutationFn: async (data: { phoneNumber: string; purpose: string }) => {
-      return await apiRequest("/api/security/sms/send", "POST", data);
+  // Send email verification
+  const sendEmailMutation = useMutation({
+    mutationFn: async (data: { email: string; purpose: string }) => {
+      return await apiRequest("/api/security/email/send", "POST", data);
     },
     onSuccess: () => {
-      toast({ title: "Verification code sent to your phone" });
+      toast({ title: "Verification code sent to your email" });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -84,13 +91,13 @@ export default function SecurityPage() {
     },
   });
 
-  // Verify SMS code
-  const verifySMSMutation = useMutation({
+  // Verify email code
+  const verifyEmailMutation = useMutation({
     mutationFn: async (data: { code: string; purpose: string }) => {
-      return await apiRequest("/api/security/sms/verify", "POST", data);
+      return await apiRequest("/api/security/email/verify", "POST", data);
     },
     onSuccess: () => {
-      toast({ title: "Phone number verified successfully" });
+      toast({ title: "Email verified successfully" });
       setVerificationCode("");
     },
     onError: (error) => {
@@ -162,7 +169,7 @@ export default function SecurityPage() {
               </div>
               <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
                 <Smartphone className="h-4 w-4 text-blue-600" />
-                <span className="text-sm">Phone Verified</span>
+                <span className="text-sm">Email Verified</span>
               </div>
             </div>
           </CardContent>
@@ -171,7 +178,7 @@ export default function SecurityPage() {
         <Tabs defaultValue="2fa" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="2fa">Two-Factor Auth</TabsTrigger>
-            <TabsTrigger value="phone">Phone Verification</TabsTrigger>
+            <TabsTrigger value="email">Email Verification</TabsTrigger>
             <TabsTrigger value="activity">Security Activity</TabsTrigger>
           </TabsList>
 
@@ -271,35 +278,36 @@ export default function SecurityPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="phone" className="space-y-4">
+          <TabsContent value="email" className="space-y-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Smartphone className="h-5 w-5" />
-                  Phone Verification
+                  Email Verification
                 </CardTitle>
                 <CardDescription>
-                  Verify your phone number for additional security
+                  Verify your email address for additional security
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-3">
-                  <Label htmlFor="phone">Phone Number</Label>
+                  <Label htmlFor="email">Email Address</Label>
                   <div className="flex gap-2">
                     <Input
-                      id="phone"
-                      placeholder="+1 (555) 123-4567"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      id="email"
+                      type="email"
+                      placeholder="your-email@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="max-w-64"
                     />
                     <Button
                       onClick={() => {
-                        if (phoneNumber) {
-                          sendSMSMutation.mutate({ phoneNumber, purpose: "verification" });
+                        if (email) {
+                          sendEmailMutation.mutate({ email, purpose: "verification" });
                         }
                       }}
-                      disabled={!phoneNumber || sendSMSMutation.isPending}
+                      disabled={!email || sendEmailMutation.isPending}
                     >
                       Send Code
                     </Button>
@@ -320,10 +328,10 @@ export default function SecurityPage() {
                     <Button
                       onClick={() => {
                         if (verificationCode.length === 6) {
-                          verifySMSMutation.mutate({ code: verificationCode, purpose: "verification" });
+                          verifyEmailMutation.mutate({ code: verificationCode, purpose: "verification" });
                         }
                       }}
-                      disabled={verificationCode.length !== 6 || verifySMSMutation.isPending}
+                      disabled={verificationCode.length !== 6 || verifyEmailMutation.isPending}
                     >
                       Verify
                     </Button>
