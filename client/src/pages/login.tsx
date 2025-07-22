@@ -44,50 +44,101 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          {/* Advanced Professional Logo */}
-          <div className="mx-auto mb-6">
-            <div className="relative w-20 h-20 mx-auto">
-              {/* Outer Ring with Gradient */}
-              <div className="relative w-20 h-20 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-2xl shadow-2xl shadow-blue-500/25">
-                {/* Inner Geometric Pattern */}
-                <div className="absolute inset-2 bg-gradient-to-br from-white to-blue-50 rounded-xl flex items-center justify-center">
-                  {/* Central Banking Symbol */}
-                  <div className="relative">
-                    {/* Main Building Structure */}
-                    <div className="w-8 h-8 relative">
-                      {/* Base Foundation */}
-                      <div className="absolute bottom-0 w-full h-1.5 bg-gradient-to-r from-blue-700 to-indigo-700 rounded-sm"></div>
-                      {/* Main Pillars */}
-                      <div className="absolute bottom-1.5 left-0 w-1.5 h-5 bg-gradient-to-t from-blue-600 to-blue-500 rounded-t-sm"></div>
-                      <div className="absolute bottom-1.5 left-2.5 w-1.5 h-6 bg-gradient-to-t from-indigo-600 to-indigo-500 rounded-t-sm"></div>
-                      <div className="absolute bottom-1.5 left-5 w-1.5 h-5 bg-gradient-to-t from-purple-600 to-purple-500 rounded-t-sm"></div>
-                      <div className="absolute bottom-1.5 right-0 w-1.5 h-4 bg-gradient-to-t from-blue-500 to-blue-400 rounded-t-sm"></div>
-                      {/* Top Crown */}
-                      <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-4 h-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 rounded-full shadow-sm"></div>
-                    </div>
-                  </div>
-                </div>
-                {/* Subtle Glow */}
-                <div className="absolute -inset-2 bg-gradient-to-br from-blue-600/10 via-indigo-600/10 to-purple-600/10 rounded-2xl blur-lg"></div>
-              </div>
+          {/* Ultra-Professional Corporate Logo */}
+          <div className="mx-auto mb-8 text-center">
+            <div className="relative inline-block">
+              <svg
+                width="80"
+                height="80"
+                viewBox="0 0 80 80"
+                className="transition-all duration-300 drop-shadow-2xl hover:drop-shadow-3xl"
+              >
+                <defs>
+                  <linearGradient id="loginBgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#1e40af" />
+                    <stop offset="50%" stopColor="#3730a3" />
+                    <stop offset="100%" stopColor="#581c87" />
+                  </linearGradient>
+                  <linearGradient id="loginAccentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#f59e0b" />
+                    <stop offset="100%" stopColor="#d97706" />
+                  </linearGradient>
+                  <linearGradient id="loginSymbolGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="100%" stopColor="#f1f5f9" />
+                  </linearGradient>
+                </defs>
+                
+                {/* Main Circle Background */}
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="38"
+                  fill="url(#loginBgGradient)"
+                  stroke="#1e293b"
+                  strokeWidth="1"
+                />
+                
+                {/* Inner Circle */}
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="30"
+                  fill="none"
+                  stroke="url(#loginSymbolGradient)"
+                  strokeWidth="1.2"
+                  opacity="0.3"
+                />
+                
+                {/* Central Diamond Symbol */}
+                <g transform="translate(40,40)">
+                  {/* Main Diamond */}
+                  <path
+                    d="M-14,-10 L0,-20 L14,-10 L10,0 L14,10 L0,20 L-14,10 L-10,0 Z"
+                    fill="url(#loginSymbolGradient)"
+                  />
+                  
+                  {/* Inner Lines */}
+                  <path
+                    d="M-7,-5 L0,-10 L7,-5 L5,0 L7,5 L0,10 L-7,5 L-5,0 Z"
+                    fill="none"
+                    stroke="url(#loginBgGradient)"
+                    strokeWidth="1.5"
+                  />
+                  
+                  {/* Center Accent */}
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="3.5"
+                    fill="url(#loginAccentGradient)"
+                  />
+                </g>
+                
+                {/* Outer Decorative Elements */}
+                <circle cx="20" cy="15" r="1.5" fill="url(#loginAccentGradient)" opacity="0.8" />
+                <circle cx="60" cy="65" r="1.5" fill="url(#loginAccentGradient)" opacity="0.8" />
+                <circle cx="15" cy="60" r="1.2" fill="url(#loginSymbolGradient)" opacity="0.6" />
+                <circle cx="65" cy="20" r="1.2" fill="url(#loginSymbolGradient)" opacity="0.6" />
+              </svg>
             </div>
             
-            {/* Enhanced Brand Typography */}
-            <div className="text-center mt-4 mb-2">
-              <div className="flex items-center justify-center space-x-1">
-                <span className="text-2xl font-black bg-gradient-to-r from-slate-800 via-blue-800 to-indigo-800 bg-clip-text text-transparent tracking-tight">
-                  Capital
+            {/* Premium Corporate Typography */}
+            <div className="mt-6 mb-4">
+              <div className="flex items-center justify-center space-x-2">
+                <span className="text-3xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent tracking-tight">
+                  CAPITAL
                 </span>
-                <span className="text-2xl font-black bg-gradient-to-r from-indigo-800 via-purple-800 to-slate-800 bg-clip-text text-transparent tracking-tight">
-                  Bankers
+                <span className="text-3xl font-black bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 bg-clip-text text-transparent tracking-tight">
+                  BANKERS
                 </span>
               </div>
-              <div className="flex items-center justify-center space-x-1 mt-1">
-                <div className="w-3 h-px bg-gradient-to-r from-blue-500 to-indigo-500"></div>
-                <span className="text-xs font-bold text-slate-600 tracking-[0.15em]">
-                  EXECUTIVE BANKING
+              <div className="flex items-center justify-center space-x-2 mt-2">
+                <div className="w-6 h-0.5 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
+                <span className="text-xs font-bold text-slate-600 tracking-[0.2em]">
+                  PRIVATE WEALTH MANAGEMENT
                 </span>
-                <div className="w-3 h-px bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                <div className="w-6 h-0.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
               </div>
             </div>
           </div>

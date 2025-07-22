@@ -142,55 +142,107 @@ export function Navigation() {
           <div className="flex items-center">
             <Link href="/dashboard">
               <a className="group flex items-center transition-all duration-300 hover:scale-105">
-                {/* Advanced Professional Logo */}
+                {/* Ultra-Professional Corporate Logo */}
                 <div className="relative mr-4">
-                  {/* Outer Ring with Gradient */}
-                  <div className="relative w-12 h-12 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 rounded-xl shadow-lg shadow-blue-500/25 group-hover:shadow-xl group-hover:shadow-blue-500/30 transition-all duration-300">
-                    {/* Inner Geometric Pattern */}
-                    <div className="absolute inset-1 bg-gradient-to-br from-white to-blue-50 rounded-lg flex items-center justify-center">
-                      {/* Central Banking Symbol */}
-                      <div className="relative">
-                        {/* Main Building Structure */}
-                        <div className="w-6 h-6 relative">
-                          {/* Base Foundation */}
-                          <div className="absolute bottom-0 w-full h-1 bg-gradient-to-r from-blue-700 to-indigo-700 rounded-sm"></div>
-                          {/* Main Pillars */}
-                          <div className="absolute bottom-1 left-0 w-1 h-4 bg-gradient-to-t from-blue-600 to-blue-500 rounded-t-sm"></div>
-                          <div className="absolute bottom-1 left-2 w-1 h-5 bg-gradient-to-t from-indigo-600 to-indigo-500 rounded-t-sm"></div>
-                          <div className="absolute bottom-1 left-4 w-1 h-4 bg-gradient-to-t from-purple-600 to-purple-500 rounded-t-sm"></div>
-                          <div className="absolute bottom-1 right-0 w-1 h-3 bg-gradient-to-t from-blue-500 to-blue-400 rounded-t-sm"></div>
-                          {/* Top Crown */}
-                          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-1 bg-gradient-to-r from-amber-500 to-yellow-500 rounded-full shadow-sm"></div>
-                        </div>
-                      </div>
-                    </div>
-                    {/* Glow Effect */}
-                    <div className="absolute -inset-1 bg-gradient-to-br from-blue-600/20 via-indigo-600/20 to-purple-600/20 rounded-xl opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500"></div>
-                  </div>
-                  {/* Floating Elements */}
-                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-gradient-to-br from-amber-400 to-yellow-500 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-700 delay-100"></div>
-                  <div className="absolute -bottom-1 -left-1 w-1.5 h-1.5 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-700 delay-200"></div>
+                  <svg
+                    width="48"
+                    height="48"
+                    viewBox="0 0 48 48"
+                    className="transition-all duration-300 group-hover:drop-shadow-xl"
+                  >
+                    {/* Background Circle */}
+                    <defs>
+                      <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#1e40af" />
+                        <stop offset="50%" stopColor="#3730a3" />
+                        <stop offset="100%" stopColor="#581c87" />
+                      </linearGradient>
+                      <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#d97706" />
+                      </linearGradient>
+                      <linearGradient id="symbolGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#ffffff" />
+                        <stop offset="100%" stopColor="#f1f5f9" />
+                      </linearGradient>
+                    </defs>
+                    
+                    {/* Main Circle Background */}
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="23"
+                      fill="url(#bgGradient)"
+                      stroke="#1e293b"
+                      strokeWidth="0.5"
+                      className="group-hover:drop-shadow-lg transition-all duration-300"
+                    />
+                    
+                    {/* Inner Circle */}
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="18"
+                      fill="none"
+                      stroke="url(#symbolGradient)"
+                      strokeWidth="0.8"
+                      opacity="0.3"
+                    />
+                    
+                    {/* Central Diamond Symbol */}
+                    <g transform="translate(24,24)">
+                      {/* Main Diamond */}
+                      <path
+                        d="M-8,-6 L0,-12 L8,-6 L6,0 L8,6 L0,12 L-8,6 L-6,0 Z"
+                        fill="url(#symbolGradient)"
+                        className="group-hover:fill-white transition-all duration-300"
+                      />
+                      
+                      {/* Inner Lines */}
+                      <path
+                        d="M-4,-3 L0,-6 L4,-3 L3,0 L4,3 L0,6 L-4,3 L-3,0 Z"
+                        fill="none"
+                        stroke="url(#bgGradient)"
+                        strokeWidth="0.8"
+                      />
+                      
+                      {/* Center Accent */}
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r="2"
+                        fill="url(#accentGradient)"
+                        className="group-hover:r-2.5 transition-all duration-300"
+                      />
+                    </g>
+                    
+                    {/* Outer Decorative Elements */}
+                    <circle cx="12" cy="8" r="1" fill="url(#accentGradient)" opacity="0.6" className="group-hover:opacity-100 transition-opacity duration-300" />
+                    <circle cx="36" cy="40" r="1" fill="url(#accentGradient)" opacity="0.6" className="group-hover:opacity-100 transition-opacity duration-300" />
+                    <circle cx="8" cy="36" r="0.8" fill="url(#symbolGradient)" opacity="0.4" className="group-hover:opacity-80 transition-opacity duration-300" />
+                    <circle cx="40" cy="12" r="0.8" fill="url(#symbolGradient)" opacity="0.4" className="group-hover:opacity-80 transition-opacity duration-300" />
+                  </svg>
+                  
+                  {/* Glow Effect */}
+                  <div className="absolute -inset-2 bg-gradient-to-br from-blue-600/20 via-indigo-600/20 to-purple-600/20 rounded-full opacity-0 group-hover:opacity-100 blur-lg transition-all duration-500"></div>
                 </div>
                 
-                {/* Enhanced Typography */}
+                {/* Premium Corporate Typography */}
                 <div className="flex flex-col">
-                  <div className="flex items-baseline space-x-1">
-                    <span className="text-2xl font-black bg-gradient-to-r from-slate-800 via-blue-800 to-indigo-800 bg-clip-text text-transparent group-hover:from-blue-700 group-hover:via-indigo-700 group-hover:to-purple-700 transition-all duration-300 tracking-tight">
-                      Capital
+                  <div className="flex items-baseline space-x-1.5">
+                    <span className="text-2xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent group-hover:from-blue-800 group-hover:via-indigo-800 group-hover:to-purple-800 transition-all duration-300 tracking-tight">
+                      CAPITAL
                     </span>
-                    <span className="text-2xl font-black bg-gradient-to-r from-indigo-800 via-purple-800 to-slate-800 bg-clip-text text-transparent group-hover:from-purple-700 group-hover:via-blue-700 group-hover:to-indigo-700 transition-all duration-300 tracking-tight">
-                      Bankers
+                    <span className="text-2xl font-black bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 bg-clip-text text-transparent group-hover:from-purple-800 group-hover:via-blue-800 group-hover:to-indigo-800 transition-all duration-300 tracking-tight">
+                      BANKERS
                     </span>
                   </div>
-                  <div className="flex items-center space-x-1 mt-0.5">
-                    <div className="w-4 h-px bg-gradient-to-r from-blue-500 to-indigo-500"></div>
-                    <span className="text-xs font-bold text-slate-600 tracking-[0.2em] group-hover:text-blue-600 transition-colors duration-300">
-                      EXECUTIVE
+                  <div className="flex items-center space-x-2 mt-1">
+                    <div className="w-5 h-0.5 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
+                    <span className="text-xs font-bold text-slate-600 tracking-[0.25em] group-hover:text-blue-700 transition-colors duration-300">
+                      PRIVATE WEALTH
                     </span>
-                    <span className="text-xs font-light text-slate-500 tracking-[0.15em]">
-                      BANKING
-                    </span>
-                    <div className="w-4 h-px bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                    <div className="w-5 h-0.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
                   </div>
                 </div>
               </a>
