@@ -135,179 +135,300 @@ export function Navigation() {
   if (!user) return null;
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="bg-gradient-to-r from-slate-50 via-white to-slate-50 border-b border-slate-200/60 sticky top-0 z-50 backdrop-blur-md shadow-lg shadow-slate-900/5">
+      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/5 via-transparent to-indigo-600/5"></div>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <Link href="/dashboard">
-              <a className="flex items-center">
-                <University className="h-8 w-8 text-blue-600 mr-3" />
-                <span className="text-xl font-bold text-gray-900">Capital Bankers</span>
+              <a className="group flex items-center transition-all duration-300 hover:scale-105">
+                <div className="relative">
+                  <University className="h-8 w-8 text-blue-600 mr-3 transition-all duration-300 group-hover:text-blue-700" />
+                  <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent group-hover:from-blue-700 group-hover:to-indigo-600 transition-all duration-300">
+                    Capital Bankers
+                  </span>
+                  <span className="text-xs text-slate-500 font-medium tracking-wide">
+                    EXECUTIVE BANKING
+                  </span>
+                </div>
               </a>
             </Link>
           </div>
 
-          {/* Desktop Navigation - Grouped Dropdowns */}
-          <div className="hidden lg:flex items-center space-x-2">
+          {/* Desktop Navigation - Professional Executive Dropdowns */}
+          <div className="hidden lg:flex items-center space-x-1">
             {navigationGroups.map((group) => (
               <DropdownMenu key={group.label}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600">
-                    {group.icon}
-                    <span>{group.label}</span>
-                    <ChevronDown className="h-3 w-3" />
+                  <Button 
+                    variant="ghost" 
+                    className="group relative flex items-center space-x-2 px-4 py-2 text-sm font-semibold text-slate-700 hover:text-blue-700 transition-all duration-300 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-indigo-50/50 rounded-lg border border-transparent hover:border-blue-200/50"
+                  >
+                    <div className="relative">
+                      {group.icon}
+                      <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 to-indigo-500 rounded opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
+                    </div>
+                    <span className="tracking-wide">{group.label}</span>
+                    <ChevronDown className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-56">
-                  <DropdownMenuLabel className="font-semibold text-gray-900">
+                <DropdownMenuContent 
+                  align="start" 
+                  className="w-64 bg-white/95 backdrop-blur-lg border border-slate-200/60 shadow-2xl shadow-slate-900/10 rounded-xl"
+                >
+                  <DropdownMenuLabel className="font-bold text-slate-800 text-base px-4 py-3 bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-t-xl border-b border-slate-100">
                     {group.label}
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {group.items.map((item) => (
-                    <DropdownMenuItem key={item.href} asChild>
-                      <Link href={item.href}>
-                        <span className={`flex items-center space-x-2 w-full ${
-                          isActive(item.href) ? 'bg-blue-50 text-blue-600' : ''
-                        }`}>
-                          {item.icon}
-                          <span>{item.label}</span>
-                        </span>
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
+                  <div className="p-2 space-y-1">
+                    {group.items.map((item) => (
+                      <DropdownMenuItem key={item.href} asChild className="p-0">
+                        <Link href={item.href}>
+                          <a className={`group flex items-center space-x-3 w-full px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                            isActive(item.href) 
+                              ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25' 
+                              : 'text-slate-700 hover:text-blue-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/50 hover:shadow-md hover:shadow-blue-500/10'
+                          }`}>
+                            <div className="relative">
+                              {item.icon}
+                              <div className={`absolute -inset-1 rounded transition-opacity duration-300 ${
+                                isActive(item.href) 
+                                  ? 'bg-white/20 opacity-100 blur-sm' 
+                                  : 'bg-blue-500 opacity-0 group-hover:opacity-10 blur-sm'
+                              }`}></div>
+                            </div>
+                            <span className="tracking-wide">{item.label}</span>
+                          </a>
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             ))}
             
-            {/* Admin Menu */}
+            {/* Executive Admin Menu */}
             {adminItems.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600">
-                    <Settings className="h-4 w-4" />
-                    <span>Admin</span>
-                    <ChevronDown className="h-3 w-3" />
+                  <Button 
+                    variant="ghost" 
+                    className="group relative flex items-center space-x-2 px-4 py-2 text-sm font-semibold text-amber-700 hover:text-amber-800 transition-all duration-300 hover:bg-gradient-to-r hover:from-amber-50/50 hover:to-orange-50/50 rounded-lg border border-transparent hover:border-amber-200/50"
+                  >
+                    <div className="relative">
+                      <Settings className="h-4 w-4" />
+                      <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
+                    </div>
+                    <span className="tracking-wide">Admin</span>
+                    <ChevronDown className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-56">
-                  <DropdownMenuLabel className="font-semibold text-gray-900">
-                    Administration
+                <DropdownMenuContent 
+                  align="start" 
+                  className="w-64 bg-white/95 backdrop-blur-lg border border-slate-200/60 shadow-2xl shadow-slate-900/10 rounded-xl"
+                >
+                  <DropdownMenuLabel className="font-bold text-slate-800 text-base px-4 py-3 bg-gradient-to-r from-amber-50 to-orange-50/50 rounded-t-xl border-b border-slate-100">
+                    Executive Administration
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {adminItems.map((item) => (
-                    <DropdownMenuItem key={item.href} asChild>
-                      <Link href={item.href}>
-                        <a className={`flex items-center space-x-2 w-full ${
-                          isActive(item.href) ? 'bg-blue-50 text-blue-600' : ''
-                        }`}>
-                          <Settings className="h-4 w-4" />
-                          <span>{item.label}</span>
-                        </a>
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
+                  <div className="p-2 space-y-1">
+                    {adminItems.map((item) => (
+                      <DropdownMenuItem key={item.href} asChild className="p-0">
+                        <Link href={item.href}>
+                          <a className={`group flex items-center space-x-3 w-full px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                            isActive(item.href) 
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25' 
+                              : 'text-slate-700 hover:text-amber-700 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50/50 hover:shadow-md hover:shadow-amber-500/10'
+                          }`}>
+                            <div className="relative">
+                              <Settings className="h-4 w-4" />
+                              <div className={`absolute -inset-1 rounded transition-opacity duration-300 ${
+                                isActive(item.href) 
+                                  ? 'bg-white/20 opacity-100 blur-sm' 
+                                  : 'bg-amber-500 opacity-0 group-hover:opacity-10 blur-sm'
+                              }`}></div>
+                            </div>
+                            <span className="tracking-wide">{item.label}</span>
+                          </a>
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
           </div>
 
-          {/* User Menu */}
-          <div className="flex items-center space-x-4">
-            <div className="hidden md:block text-sm text-gray-600">
-              Welcome, {user?.firstName} {user?.lastName}
+          {/* Executive User Menu */}
+          <div className="flex items-center space-x-6">
+            <div className="hidden md:block">
+              <div className="text-right">
+                <div className="text-sm font-semibold text-slate-700">
+                  Welcome back, {user?.firstName}
+                </div>
+                <div className="text-xs text-slate-500 font-medium tracking-wide">
+                  EXECUTIVE MEMBER
+                </div>
+              </div>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center space-x-2">
-                  <User className="h-4 w-4" />
-                  <span className="hidden sm:inline">{user?.firstName}</span>
-                  <ChevronDown className="h-4 w-4" />
+                <Button 
+                  variant="ghost" 
+                  className="group relative flex items-center space-x-3 px-4 py-2 bg-gradient-to-r from-slate-50 to-blue-50/50 border border-slate-200/60 rounded-lg hover:from-blue-50 hover:to-indigo-50 hover:border-blue-300/50 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10"
+                >
+                  <div className="relative">
+                    <div className="h-8 w-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/25">
+                      <User className="h-4 w-4 text-white" />
+                    </div>
+                    <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full opacity-0 group-hover:opacity-20 blur transition-opacity duration-300"></div>
+                  </div>
+                  <div className="hidden sm:block text-left">
+                    <div className="text-sm font-semibold text-slate-700 group-hover:text-blue-700 transition-colors duration-300">
+                      {user?.firstName}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {user?.role === 'admin' || user?.role === 'super_admin' ? 'Administrator' : 'Member'}
+                    </div>
+                  </div>
+                  <ChevronDown className="h-3 w-3 text-slate-500 transition-all duration-300 group-hover:rotate-180 group-hover:text-blue-600" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <div className="px-3 py-2 text-sm">
-                  <div className="font-medium">{user?.firstName} {user?.lastName}</div>
-                  <div className="text-gray-500">{user?.email}</div>
+              <DropdownMenuContent 
+                align="end" 
+                className="w-72 bg-white/95 backdrop-blur-lg border border-slate-200/60 shadow-2xl shadow-slate-900/10 rounded-xl"
+              >
+                <div className="px-4 py-4 bg-gradient-to-r from-slate-50 to-blue-50/50 rounded-t-xl border-b border-slate-100">
+                  <div className="flex items-center space-x-3">
+                    <div className="h-12 w-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/25">
+                      <User className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-slate-800">{user?.firstName} {user?.lastName}</div>
+                      <div className="text-sm text-slate-600">{user?.email}</div>
+                      <div className="text-xs text-slate-500 font-medium tracking-wide mt-1">
+                        {user?.role === 'admin' || user?.role === 'super_admin' ? 'ADMINISTRATOR' : 'EXECUTIVE MEMBER'}
+                      </div>
+                    </div>
+                  </div>
                   {user?.lastLogin && (
-                    <div className="text-xs text-gray-400 mt-1">
+                    <div className="mt-3 text-xs text-slate-500 bg-white/50 rounded-lg px-3 py-2">
                       Last login: {formatDateTime(user.lastLogin)}
                     </div>
                   )}
                 </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => logout()}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign out
-                </DropdownMenuItem>
+                <div className="p-2">
+                  <DropdownMenuItem 
+                    onClick={() => logout()}
+                    className="flex items-center space-x-3 px-4 py-3 rounded-lg text-red-600 hover:text-red-700 hover:bg-red-50 transition-all duration-300 cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span className="font-medium">Sign out</span>
+                  </DropdownMenuItem>
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Mobile menu button */}
+            {/* Executive Mobile Menu Button */}
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="lg:hidden relative group p-3 bg-gradient-to-r from-slate-50 to-blue-50/50 border border-slate-200/60 rounded-lg hover:from-blue-50 hover:to-indigo-50 hover:border-blue-300/50 transition-all duration-300"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg opacity-0 group-hover:opacity-10 blur transition-opacity duration-300"></div>
               {isMobileMenuOpen ? (
-                <X className="h-6 w-6" />
+                <X className="h-5 w-5 text-slate-700 group-hover:text-blue-700 transition-colors duration-300" />
               ) : (
-                <Menu className="h-6 w-6" />
+                <Menu className="h-5 w-5 text-slate-700 group-hover:text-blue-700 transition-colors duration-300" />
               )}
             </Button>
           </div>
         </div>
 
-        {/* Mobile Navigation - Organized by Groups */}
+        {/* Executive Mobile Navigation - Premium Organized Design */}
         {isMobileMenuOpen && (
           <div className="lg:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-3 bg-gray-50 border-t max-h-screen overflow-y-auto">
-              {navigationGroups.map((group) => (
-                <div key={group.label} className="space-y-1">
-                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    {group.label}
+            <div className="absolute top-full left-0 right-0 bg-white/95 backdrop-blur-lg border-b border-slate-200/60 shadow-2xl shadow-slate-900/10">
+              <div className="px-4 py-6 space-y-6 max-h-screen overflow-y-auto">
+                {navigationGroups.map((group) => (
+                  <div key={group.label} className="space-y-3">
+                    <div className="flex items-center space-x-2 px-2 py-1 bg-gradient-to-r from-slate-100 to-blue-50/50 rounded-lg">
+                      <div className="relative">
+                        {group.icon}
+                        <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 to-indigo-500 rounded opacity-10 blur"></div>
+                      </div>
+                      <span className="text-sm font-bold text-slate-800 tracking-wide">
+                        {group.label}
+                      </span>
+                    </div>
+                    <div className="space-y-1 pl-2">
+                      {group.items.map((item) => (
+                        <Link key={item.href} href={item.href}>
+                          <a 
+                            className={`group flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                              isActive(item.href)
+                                ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25 border-l-4 border-white/30'
+                                : 'text-slate-700 hover:text-blue-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50/50 hover:shadow-md hover:shadow-blue-500/10'
+                            }`}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            <div className="relative">
+                              {item.icon}
+                              <div className={`absolute -inset-1 rounded transition-opacity duration-300 ${
+                                isActive(item.href) 
+                                  ? 'bg-white/20 opacity-100 blur-sm' 
+                                  : 'bg-blue-500 opacity-0 group-hover:opacity-10 blur-sm'
+                              }`}></div>
+                            </div>
+                            <span className="tracking-wide">{item.label}</span>
+                          </a>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                  {group.items.map((item) => (
-                    <Link key={item.href} href={item.href}>
-                      <a 
-                        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                          isActive(item.href)
-                            ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600'
-                            : 'text-gray-700 hover:text-blue-600 hover:bg-white'
-                        }`}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </a>
-                    </Link>
-                  ))}
-                </div>
-              ))}
-              
-              {/* Admin Section for Mobile */}
-              {adminItems.length > 0 && (
-                <div className="space-y-1 border-t pt-3">
-                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Administration
-                  </div>
-                  {adminItems.map((item) => (
-                    <Link key={item.href} href={item.href}>
-                      <a 
-                        className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                          isActive(item.href)
-                            ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600'
-                            : 'text-gray-700 hover:text-blue-600 hover:bg-white'
-                        }`}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
+                ))}
+                
+                {/* Executive Admin Section for Mobile */}
+                {adminItems.length > 0 && (
+                  <div className="space-y-3 border-t border-slate-200/60 pt-6">
+                    <div className="flex items-center space-x-2 px-2 py-1 bg-gradient-to-r from-amber-100 to-orange-50/50 rounded-lg">
+                      <div className="relative">
                         <Settings className="h-4 w-4" />
-                        <span>{item.label}</span>
-                      </a>
-                    </Link>
-                  ))}
-                </div>
-              )}
+                        <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded opacity-10 blur"></div>
+                      </div>
+                      <span className="text-sm font-bold text-slate-800 tracking-wide">
+                        Executive Administration
+                      </span>
+                    </div>
+                    <div className="space-y-1 pl-2">
+                      {adminItems.map((item) => (
+                        <Link key={item.href} href={item.href}>
+                          <a 
+                            className={`group flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                              isActive(item.href)
+                                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25 border-l-4 border-white/30'
+                                : 'text-slate-700 hover:text-amber-700 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50/50 hover:shadow-md hover:shadow-amber-500/10'
+                            }`}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            <div className="relative">
+                              <Settings className="h-4 w-4" />
+                              <div className={`absolute -inset-1 rounded transition-opacity duration-300 ${
+                                isActive(item.href) 
+                                  ? 'bg-white/20 opacity-100 blur-sm' 
+                                  : 'bg-amber-500 opacity-0 group-hover:opacity-10 blur-sm'
+                              }`}></div>
+                            </div>
+                            <span className="tracking-wide">{item.label}</span>
+                          </a>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
