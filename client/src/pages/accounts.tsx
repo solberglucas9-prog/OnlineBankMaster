@@ -60,13 +60,31 @@ export default function Accounts() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      {/* Professional Background Pattern */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-purple-600/5 to-pink-600/5"></div>
+      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-400/10 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-400/10 rounded-full translate-x-1/2 translate-y-1/2 blur-3xl"></div>
+      
       <Navigation />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">My Accounts</h1>
-          <p className="text-gray-600 mt-2">Manage and view all your banking accounts</p>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-12">
+          <div className="text-center space-y-4">
+            <h1 className="text-5xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+              Account Portfolio
+            </h1>
+            <p className="text-xl text-slate-600 font-medium max-w-2xl mx-auto">
+              Professional account management with comprehensive banking solutions
+            </p>
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-8 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full"></div>
+              <span className="text-sm font-bold text-slate-500 tracking-[0.2em]">
+                EXECUTIVE BANKING
+              </span>
+              <div className="w-8 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"></div>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -75,50 +93,57 @@ export default function Accounts() {
             const colorClass = getAccountColor(account.accountType);
 
             return (
-              <Card key={account.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 ${colorClass} rounded-full flex items-center justify-center`}>
-                      <IconComponent className="text-white h-5 w-5" />
+              <Card key={account.id} className="group hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 hover:scale-105 border-0 bg-white/80 backdrop-blur-xl overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-transparent to-purple-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <CardHeader className="relative flex flex-row items-center justify-between space-y-0 pb-2">
+                  <div className="flex items-center space-x-4">
+                    <div className="relative">
+                      <div className={`w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:shadow-xl group-hover:shadow-blue-500/30 transition-all duration-300`}>
+                        <IconComponent className="text-white h-6 w-6" />
+                      </div>
+                      <div className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-br from-green-400 to-green-500 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500 delay-100"></div>
                     </div>
                     <div>
-                      <CardTitle className="text-sm font-medium">
+                      <CardTitle className="text-lg font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
                         {account.accountName}
                       </CardTitle>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-sm text-slate-500 font-medium">
                         {formatAccountNumber(account.accountNumber)}
                       </p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm">
-                    <MoreHorizontal className="h-4 w-4" />
+                  <Button variant="ghost" size="sm" className="hover:bg-blue-50 rounded-xl">
+                    <MoreHorizontal className="h-4 w-4 text-slate-600" />
                   </Button>
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-2xl font-bold">
+                <CardContent className="relative">
+                  <div className="space-y-6">
+                    <div className="text-center">
+                      <p className="text-3xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                         {formatCurrency(account.balance)}
                       </p>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">
+                      <p className="text-sm font-bold text-slate-500 uppercase tracking-[0.15em]">
                         Available Balance
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-gray-500">Account Type</p>
-                        <p className="font-medium capitalize">{account.accountType}</p>
+                    <div className="grid grid-cols-2 gap-6 text-sm">
+                      <div className="text-center">
+                        <p className="text-slate-500 font-medium mb-1">Type</p>
+                        <p className="font-bold text-slate-800 capitalize">{account.accountType}</p>
                       </div>
-                      <div>
-                        <p className="text-gray-500">Status</p>
-                        <p className={`font-medium ${account.isActive ? 'text-green-600' : 'text-red-600'}`}>
-                          {account.isActive ? 'Active' : 'Inactive'}
-                        </p>
+                      <div className="text-center">
+                        <p className="text-slate-500 font-medium mb-1">Status</p>
+                        <div className="flex items-center justify-center">
+                          <div className={`w-2 h-2 rounded-full mr-2 ${account.isActive ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                          <p className={`font-bold ${account.isActive ? 'text-green-600' : 'text-red-600'}`}>
+                            {account.isActive ? 'Active' : 'Inactive'}
+                          </p>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex space-x-2 pt-4">
+                    <div className="flex space-x-3 pt-4">
                       <Button 
                         variant="outline" 
                         size="sm" 

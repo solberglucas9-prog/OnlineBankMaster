@@ -174,17 +174,38 @@ export default function Crypto() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Cryptocurrency</h1>
-          <p className="text-gray-600">Manage your crypto deposits, withdrawals, and wallets</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      {/* Professional Background Pattern */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-purple-600/5 to-pink-600/5"></div>
+      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-400/10 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-400/10 rounded-full translate-x-1/2 translate-y-1/2 blur-3xl"></div>
+      
+      <Navigation />
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div className="mb-12">
+          <div className="text-center space-y-4">
+            <h1 className="text-5xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+              Cryptocurrency Trading
+            </h1>
+            <p className="text-xl text-slate-600 font-medium max-w-2xl mx-auto">
+              Professional digital asset management and secure trading
+            </p>
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-8 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full"></div>
+              <span className="text-sm font-bold text-slate-500 tracking-[0.2em]">
+                DIGITAL BANKING
+              </span>
+              <div className="w-8 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"></div>
+            </div>
+          </div>
         </div>
-        <div className="flex space-x-2">
+
+        <div className="flex justify-center mb-8">
+          <div className="flex space-x-4">
           <Dialog open={createWalletModalOpen} onOpenChange={setCreateWalletModalOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
+              <Button className="h-12 px-6 text-lg font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
+                <Plus className="h-5 w-5 mr-2" />
                 Create Wallet
               </Button>
             </DialogTrigger>
@@ -218,18 +239,20 @@ export default function Crypto() {
               </div>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
-      </div>
 
-      {/* Crypto Prices */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <TrendingUp className="h-5 w-5 mr-2" />
-            Live Crypto Prices
-          </CardTitle>
-          <CardDescription>Real-time cryptocurrency exchange rates</CardDescription>
-        </CardHeader>
+        {/* Crypto Prices */}
+        <Card className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl shadow-blue-500/10 border-0">
+          <CardHeader className="pb-6">
+            <CardTitle className="flex items-center text-2xl font-bold text-slate-900">
+              <div className="p-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl mr-3">
+                <TrendingUp className="h-6 w-6 text-white" />
+              </div>
+              Live Crypto Prices
+            </CardTitle>
+            <CardDescription className="text-lg text-slate-600 font-medium">Real-time cryptocurrency exchange rates</CardDescription>
+          </CardHeader>
         <CardContent>
           {pricesLoading ? (
             <div className="flex items-center justify-center h-32">
@@ -610,6 +633,7 @@ export default function Crypto() {
           </Form>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }

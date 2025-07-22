@@ -189,29 +189,50 @@ export default function Cards() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation />
+    <>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+        {/* Professional Background Pattern */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 via-purple-600/5 to-pink-600/5"></div>
+        <div className="absolute top-0 left-0 w-96 h-96 bg-blue-400/10 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-400/10 rounded-full translate-x-1/2 translate-y-1/2 blur-3xl"></div>
+        
+        <Navigation />
       <MobileBottomNav />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Debit Cards</h1>
-            <p className="text-gray-600 mt-2">Manage your debit cards and spending controls</p>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 md:pb-8">
+        <div className="mb-12">
+          <div className="text-center space-y-4">
+            <h1 className="text-5xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+              Card Management
+            </h1>
+            <p className="text-xl text-slate-600 font-medium max-w-2xl mx-auto">
+              Professional card controls and secure banking solutions
+            </p>
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-8 h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full"></div>
+              <span className="text-sm font-bold text-slate-500 tracking-[0.2em]">
+                SECURE BANKING
+              </span>
+              <div className="w-8 h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"></div>
+            </div>
           </div>
-          <div className="flex items-center space-x-3">
-            <Button
+        </div>
+        
+        <div className="flex items-center justify-between mb-8">
+          <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl shadow-blue-500/10 border-0 p-6 flex items-center space-x-4">
+                <Button
               variant="outline"
               size="sm"
               onClick={() => setShowCardNumbers(!showCardNumbers)}
-              className="hidden sm:flex"
+              className="bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 border-0 rounded-xl shadow-md"
             >
               {showCardNumbers ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
               {showCardNumbers ? "Hide" : "Show"} Numbers
             </Button>
-            <Dialog open={isOrderDialogOpen} onOpenChange={setIsOrderDialogOpen}>
+          </div>
+          <Dialog open={isOrderDialogOpen} onOpenChange={setIsOrderDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl rounded-xl">
                   <Plus className="h-4 w-4 mr-2" />
                   Order New Card
                 </Button>
@@ -538,7 +559,12 @@ export default function Cards() {
             </div>
           </DialogContent>
         </Dialog>
+
       </div>
-    </div>
+
+      {/* Additional Modals */}
+      <TransferModal isOpen={isTransferModalOpen} onClose={() => setIsTransferModalOpen(false)} />
+      <BillPaymentModal isOpen={isBillPayModalOpen} onClose={() => setIsBillPayModalOpen(false)} />
+    </>
   );
 }
