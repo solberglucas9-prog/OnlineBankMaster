@@ -169,24 +169,27 @@ export default function Dashboard() {
 
   const { data: transactions = [] } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
+    retry: false,
+    throwOnError: false,
   });
 
   const { data: payees = [] } = useQuery<Payee[]>({
     queryKey: ["/api/payees"],
+    retry: false,
+    throwOnError: false,
   });
 
   const { data: wireTransfers = [] } = useQuery<WireTransfer[]>({
     queryKey: ["/api/wire-transfers"],
+    retry: false,
+    throwOnError: false,
   });
 
   const totalBalance = accounts.reduce((sum: number, account: Account) => sum + parseFloat(account.balance), 0);
   
   // Quick mutations
   const transferMutation = useMutation({
-    mutationFn: async (data: any) => apiRequest("/api/transfers", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async (data: any) => apiRequest("/api/transfers", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
@@ -197,10 +200,7 @@ export default function Dashboard() {
   });
 
   const billPayMutation = useMutation({
-    mutationFn: async (data: any) => apiRequest("/api/bill-payments", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async (data: any) => apiRequest("/api/bill-payments", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
@@ -211,10 +211,7 @@ export default function Dashboard() {
   });
 
   const addPayeeMutation = useMutation({
-    mutationFn: async (data: any) => apiRequest("/api/payees", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async (data: any) => apiRequest("/api/payees", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payees"] });
       toast({ title: "Payee added successfully!" });
@@ -534,6 +531,7 @@ export default function Dashboard() {
                           ];
                           const colorClass = gradients[index % gradients.length];
                           const balance = parseFloat(account.balance);
+                          const isNegative = balance < 0;
                     
                     return (
                       <div key={account.id} className="group p-6 bg-gradient-to-br from-white via-gray-50/50 to-blue-50/30 rounded-3xl border border-gray-200/50 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 hover:-translate-y-1">
@@ -593,11 +591,12 @@ export default function Dashboard() {
                           <button onClick={() => setIsTransferModalOpen(true)} className="flex-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white py-2 px-4 rounded-xl font-medium text-sm hover:shadow-lg transition-all duration-300 hover:scale-105">
                             Transfer
                           </button>
-                          <Link href="/accounts" className="flex-1">
-                            <button className="w-full bg-gray-100 text-gray-700 py-2 px-4 rounded-xl font-medium text-sm hover:bg-gray-200 transition-all duration-300">
-                              Details
-                            </button>
-                          </Link>
+                          <button 
+                            onClick={() => window.location.href = '/accounts'}
+                            className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-xl font-medium text-sm hover:bg-gray-200 transition-all duration-300"
+                          >
+                            Details
+                          </button>
                           <button className="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center hover:bg-gray-200 transition-all duration-300">
                             <MoreHorizontal className="h-4 w-4 text-gray-600" />
                           </button>
@@ -899,7 +898,7 @@ export default function Dashboard() {
                       <SelectContent>
                         {payees.map((payee) => (
                           <SelectItem key={payee.id} value={payee.id.toString()}>
-                            {payee.payeeName}
+                            {payee.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
