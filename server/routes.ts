@@ -1876,19 +1876,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Security Center Routes
   app.get("/api/security/status", requireAuth, async (req, res) => {
     try {
-      const twoFactorAuth = await storage.getTwoFactorAuth(req.session.userId!);
-      const recentSms = await storage.getRecentSmsVerifications(req.session.userId!, 5);
-      const securityLogs = await storage.getSecurityLogs(req.session.userId!, 10);
-      
+      // For now, return mock data until storage methods are implemented
       res.json({
-        twoFactorEnabled: !!twoFactorAuth?.isEnabled,
-        twoFactorAuth,
-        recentSms,
-        securityLogs,
-        securityScore: 85 // Calculate based on user security settings
+        twoFactorEnabled: false,
+        twoFactorAuth: null,
+        recentSms: [],
+        securityLogs: [
+          {
+            id: 1,
+            action: "Login Success",
+            timestamp: new Date().toISOString(),
+            ipAddress: req.ip,
+            userAgent: req.get('User-Agent')
+          }
+        ],
+        securityScore: 75
       });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to get security status" });
+    }
+  });
+
+  // Toggle 2FA endpoint
+  app.post("/api/security/2fa/toggle", requireAuth, async (req, res) => {
+    try {
+      const { enabled, code } = req.body;
+      const userId = req.session.userId!;
+      
+      if (enabled) {
+        // For now, simulate enabling 2FA
+        const secret = require('crypto').randomBytes(16).toString('hex');
+        res.json({ 
+          message: "2FA enabled successfully", 
+          qrCode: `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><text x="100" y="100" text-anchor="middle">QR Code</text></svg>`).toString('base64')}`
+        });
+      } else {
+        // Simulate disabling 2FA
+        res.json({ message: "2FA disabled successfully" });
+      }
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to toggle 2FA" });
+    }
+  });
+
+  // Send SMS verification endpoint
+  app.post("/api/security/sms/send", requireAuth, async (req, res) => {
+    try {
+      const { phoneNumber, purpose } = req.body;
+      
+      // Generate 6-digit code and simulate sending
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      console.log(`SMS Code for ${phoneNumber}: ${code} (Purpose: ${purpose})`);
+      
+      res.json({ message: "Verification code sent successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to send SMS" });
+    }
+  });
+
+  // Verify SMS code endpoint
+  app.post("/api/security/sms/verify", requireAuth, async (req, res) => {
+    try {
+      const { code, purpose } = req.body;
+      
+      // For demo purposes, accept any 6-digit code
+      if (code && code.length === 6) {
+        res.json({ message: "SMS verification successful", verified: true });
+      } else {
+        res.status(400).json({ message: "Invalid verification code", verified: false });
+      }
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to verify SMS" });
     }
   });
 

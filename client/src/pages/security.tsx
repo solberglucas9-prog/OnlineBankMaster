@@ -24,26 +24,24 @@ export default function SecurityPage() {
 
   // Fetch security settings
   const { data: securitySettings, isLoading } = useQuery({
-    queryKey: ["/api/security/settings"],
+    queryKey: ["/api/security/status"],
     enabled: !!user,
   });
 
-  // Fetch security logs
+  // Fetch security logs  
   const { data: securityLogs } = useQuery({
-    queryKey: ["/api/security/logs"],
+    queryKey: ["/api/security/status"],
     enabled: !!user,
+    select: (data) => data?.securityLogs || [],
   });
 
   // Enable/Disable 2FA
   const toggle2FAMutation = useMutation({
     mutationFn: async (data: { enabled: boolean; code?: string }) => {
-      return await apiRequest("/api/security/2fa/toggle", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      return await apiRequest("/api/security/2fa/toggle", "POST", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/security/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/security/status"] });
       toast({ title: "2FA settings updated successfully" });
     },
     onError: (error) => {
@@ -65,10 +63,7 @@ export default function SecurityPage() {
   // Send SMS verification
   const sendSMSMutation = useMutation({
     mutationFn: async (data: { phoneNumber: string; purpose: string }) => {
-      return await apiRequest("/api/security/sms/send", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      return await apiRequest("/api/security/sms/send", "POST", data);
     },
     onSuccess: () => {
       toast({ title: "Verification code sent to your phone" });
@@ -92,10 +87,7 @@ export default function SecurityPage() {
   // Verify SMS code
   const verifySMSMutation = useMutation({
     mutationFn: async (data: { code: string; purpose: string }) => {
-      return await apiRequest("/api/security/sms/verify", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      return await apiRequest("/api/security/sms/verify", "POST", data);
     },
     onSuccess: () => {
       toast({ title: "Phone number verified successfully" });
@@ -358,16 +350,16 @@ export default function SecurityPage() {
                     securityLogs.map((log: any, index: number) => (
                       <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
                         <div className="flex items-center gap-3">
-                          <div className={`w-2 h-2 rounded-full ${log.success ? 'bg-green-500' : 'bg-red-500'}`} />
+                          <div className={`w-2 h-2 rounded-full ${log.success !== false ? 'bg-green-500' : 'bg-red-500'}`} />
                           <div>
                             <p className="font-medium">{log.action}</p>
                             <p className="text-sm text-muted-foreground">
-                              {log.ipAddress} • {new Date(log.createdAt).toLocaleString()}
+                              {log.ipAddress} • {new Date(log.timestamp || log.createdAt).toLocaleString()}
                             </p>
                           </div>
                         </div>
-                        <Badge variant={log.success ? "default" : "destructive"}>
-                          {log.success ? "Success" : "Failed"}
+                        <Badge variant={log.success !== false ? "default" : "destructive"}>
+                          {log.success !== false ? "Success" : "Failed"}
                         </Badge>
                       </div>
                     ))
