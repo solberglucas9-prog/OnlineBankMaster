@@ -533,12 +533,6 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
                     type="submit" 
                     disabled={submitKYC.isPending}
                     className="bg-blue-600 hover:bg-blue-700"
-                    onClick={() => {
-                      console.log("Submit button clicked!");
-                      console.log("Current form values:", form.getValues());
-                      console.log("Form is valid:", form.formState.isValid);
-                      console.log("Form errors:", form.formState.errors);
-                    }}
                   >
                     {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
                   </Button>
