@@ -125,13 +125,101 @@ export default function Landing() {
       <nav className="bg-white/80 backdrop-blur-lg border-b border-gray-100 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                <Wallet className="h-6 w-6 text-white" />
+            <div className="flex items-center space-x-4">
+              {/* Ultra-Professional Corporate Logo */}
+              <div className="relative">
+                <svg
+                  width="44"
+                  height="44"
+                  viewBox="0 0 44 44"
+                  className="transition-all duration-300 hover:drop-shadow-xl"
+                >
+                  <defs>
+                    <linearGradient id="landingBgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#1e40af" />
+                      <stop offset="50%" stopColor="#3730a3" />
+                      <stop offset="100%" stopColor="#581c87" />
+                    </linearGradient>
+                    <linearGradient id="landingAccentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#f59e0b" />
+                      <stop offset="100%" stopColor="#d97706" />
+                    </linearGradient>
+                    <linearGradient id="landingSymbolGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ffffff" />
+                      <stop offset="100%" stopColor="#f1f5f9" />
+                    </linearGradient>
+                  </defs>
+                  
+                  {/* Main Circle Background */}
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="21"
+                    fill="url(#landingBgGradient)"
+                    stroke="#1e293b"
+                    strokeWidth="0.5"
+                  />
+                  
+                  {/* Inner Circle */}
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="16"
+                    fill="none"
+                    stroke="url(#landingSymbolGradient)"
+                    strokeWidth="0.6"
+                    opacity="0.3"
+                  />
+                  
+                  {/* Central Diamond Symbol */}
+                  <g transform="translate(22,22)">
+                    {/* Main Diamond */}
+                    <path
+                      d="M-7,-5 L0,-10 L7,-5 L5,0 L7,5 L0,10 L-7,5 L-5,0 Z"
+                      fill="url(#landingSymbolGradient)"
+                    />
+                    
+                    {/* Inner Lines */}
+                    <path
+                      d="M-3.5,-2.5 L0,-5 L3.5,-2.5 L2.5,0 L3.5,2.5 L0,5 L-3.5,2.5 L-2.5,0 Z"
+                      fill="none"
+                      stroke="url(#landingBgGradient)"
+                      strokeWidth="0.6"
+                    />
+                    
+                    {/* Center Accent */}
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="1.5"
+                      fill="url(#landingAccentGradient)"
+                    />
+                  </g>
+                  
+                  {/* Outer Decorative Elements */}
+                  <circle cx="10" cy="7" r="0.8" fill="url(#landingAccentGradient)" opacity="0.8" />
+                  <circle cx="34" cy="37" r="0.8" fill="url(#landingAccentGradient)" opacity="0.8" />
+                  <circle cx="7" cy="34" r="0.6" fill="url(#landingSymbolGradient)" opacity="0.6" />
+                  <circle cx="37" cy="10" r="0.6" fill="url(#landingSymbolGradient)" opacity="0.6" />
+                </svg>
               </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Capital Bankers
-              </span>
+              <div className="flex flex-col">
+                <div className="flex items-baseline space-x-1">
+                  <span className="text-2xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent tracking-tight">
+                    CAPITAL
+                  </span>
+                  <span className="text-2xl font-black bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 bg-clip-text text-transparent tracking-tight">
+                    BANKERS
+                  </span>
+                </div>
+                <div className="flex items-center space-x-1.5">
+                  <div className="w-3 h-0.5 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"></div>
+                  <span className="text-xs font-bold text-slate-600 tracking-[0.15em]">
+                    PRIVATE WEALTH
+                  </span>
+                  <div className="w-3 h-0.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full"></div>
+                </div>
+              </div>
             </div>
             <div className="flex items-center space-x-4">
               <div className="hidden lg:block text-xs text-gray-500 mr-4">
