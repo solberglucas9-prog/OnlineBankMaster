@@ -1,7 +1,7 @@
-import { useState } from "react";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -17,19 +17,19 @@ export default function FinancialHealthPage() {
   const queryClient = useQueryClient();
 
   // Fetch financial health data
-  const { data: healthData, isLoading } = useQuery({
+  const { data: healthData, isLoading } = useQuery<any>({
     queryKey: ["/api/financial-health"],
     enabled: !!user,
   });
 
   // Fetch recommendations
-  const { data: recommendations } = useQuery({
+  const { data: recommendations } = useQuery<any>({
     queryKey: ["/api/ai/recommendations"],
     enabled: !!user,
   });
 
   // Fetch insights
-  const { data: insights } = useQuery({
+  const { data: insights } = useQuery<any>({
     queryKey: ["/api/ai/insights"],
     enabled: !!user,
   });

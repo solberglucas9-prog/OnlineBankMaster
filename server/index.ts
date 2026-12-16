@@ -1,11 +1,48 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
+import compression from "compression";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Baseline security headers
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-XSS-Protection", "0");
+  next();
+});
+
+// Simple in-memory rate limiter for auth endpoints (per IP)
+const authAttempts = new Map<string, { count: number; resetAt: number }>();
+function authRateLimiter(req: Request, res: Response, next: NextFunction) {
+  const key = `${req.ip}:${req.path}`;
+  const now = Date.now();
+  const windowMs = 60_000;
+  const maxAttempts = 10;
+  let entry = authAttempts.get(key);
+  if (!entry || entry.resetAt < now) {
+    entry = { count: 0, resetAt: now + windowMs };
+    authAttempts.set(key, entry);
+  }
+  entry.count++;
+  if (entry.count > maxAttempts) {
+    res.setHeader("Retry-After", String(Math.ceil((entry.resetAt - now) / 1000)));
+    return res.status(429).json({ message: "Too many attempts. Please wait a minute and try again." });
+  }
+  next();
+}
+app.use(["/api/auth/login", "/api/auth/register"], authRateLimiter);
+
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
+  console.warn("[warn] SESSION_SECRET is not set in production — set a strong secret in .env");
+}
 
 // Configure session middleware
 app.use(session({
@@ -13,7 +50,8 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false, // Set to true in production with HTTPS
+    // Set COOKIE_SECURE=true in production when served over HTTPS
+    secure: process.env.COOKIE_SECURE === "true",
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
@@ -56,8 +94,10 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    console.error(err);
+    if (!res.headersSent) {
+      res.status(status).json({ message });
+    }
   });
 
   // importantly only setup vite in development and after
@@ -69,15 +109,9 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
+  // Serve API + client on PORT (default 5000, Replit convention).
+  const port = Number(process.env.PORT) || 5000;
+  server.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
   });
 })();

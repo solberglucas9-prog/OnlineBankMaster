@@ -11,7 +11,7 @@ import { formatCurrency, formatDateTime } from "@/lib/auth";
 export default function Transfers() {
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [] } = useQuery<any>({
     queryKey: ["/api/transactions"],
   });
 

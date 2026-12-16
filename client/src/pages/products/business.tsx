@@ -2,7 +2,7 @@ import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Building2, CreditCard, TrendingUp, Users, Zap, Shield, Globe, CheckCircle } from "lucide-react";
+import { Building2, CreditCard, TrendingUp, Users, Globe, CheckCircle } from "lucide-react";
 
 export default function BusinessBanking() {
   const businessSolutions = [

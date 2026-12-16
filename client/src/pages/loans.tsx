@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Calculator, CreditCard, Home, Car, Building, Calendar, DollarSign } from "lucide-react";
+import { Calculator, Home, Car, Building, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -35,7 +35,7 @@ export default function LoansPage() {
   const [applicationOpen, setApplicationOpen] = useState(false);
 
   const form = useForm<z.infer<typeof loanApplicationSchema>>({
-    resolver: zodResolver(loanApplicationSchema),
+    resolver: zodResolver(loanApplicationSchema) as any,
     defaultValues: {
       loanType: "",
       amount: "",
@@ -47,13 +47,13 @@ export default function LoansPage() {
   });
 
   // Fetch user loans
-  const { data: loans, isLoading } = useQuery({
+  const { data: loans, isLoading } = useQuery<any>({
     queryKey: ["/api/loans"],
     enabled: !!user,
   });
 
   // Fetch loan payments for a specific loan
-  const getLoanPayments = (loanId: number) => useQuery({
+  const getLoanPayments = (loanId: number) => useQuery<any>({
     queryKey: ["/api/loans", loanId, "payments"],
     enabled: !!user && !!loanId,
   });

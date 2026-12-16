@@ -16,27 +16,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  CreditCard, 
-  Plus, 
-  Lock, 
-  Unlock,
-  Eye,
-  EyeOff,
-  Settings,
-  MapPin,
-  Shield,
-  DollarSign,
-  Calendar,
-  Phone,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  X
-} from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { CreditCard, Plus, Lock, Unlock, Eye, EyeOff, Settings, AlertTriangle, CheckCircle, Clock, X } from "lucide-react";
 import { formatCurrency } from "@/lib/auth";
-import { apiRequest } from "@/lib/queryClient";
+
 import type { Account } from "@shared/schema";
+import { TransferModal } from "@/components/modals/transfer-modal";
+import { BillPaymentModal } from "@/components/modals/bill-payment-modal";
 
 const cardOrderSchema = z.object({
   accountId: z.string().min(1, "Please select an account"),
@@ -67,6 +53,8 @@ export default function Cards() {
   const [selectedCard, setSelectedCard] = useState<DebitCard | null>(null);
   const [isOrderDialogOpen, setIsOrderDialogOpen] = useState(false);
   const [isControlsDialogOpen, setIsControlsDialogOpen] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isBillPayModalOpen, setIsBillPayModalOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -74,43 +62,56 @@ export default function Cards() {
     queryKey: ["/api/accounts"],
   });
 
-  // Mock data for demonstration - in real app this would come from API
-  const { data: cards = [] } = useQuery<DebitCard[]>({
-    queryKey: ["/api/cards"],
-    queryFn: () => Promise.resolve([
-      {
-        id: 1,
-        accountId: 3,
-        cardNumber: "4532 1234 5678 9012",
-        cardholderName: "John Doe",
-        expiryDate: "12/26",
-        status: "active",
-        cardType: "debit",
-        isLocked: false,
-        dailyLimit: 1000,
-        monthlyLimit: 5000,
-        createdAt: "2024-01-15",
-        account: accounts.find(acc => acc.id === 3)
-      },
-      {
-        id: 2,
-        accountId: 4,
-        cardNumber: "5412 3456 7890 1234",
-        cardholderName: "John Doe", 
-        expiryDate: "08/27",
-        status: "blocked",
-        cardType: "debit",
-        isLocked: true,
-        dailyLimit: 500,
-        monthlyLimit: 2500,
-        createdAt: "2023-08-20",
-        account: accounts.find(acc => acc.id === 4)
-      }
-    ] as DebitCard[])
-  });
+  // The cardholder is the owner of the signed-in user's accounts.
+  // (useAuth may return the {user} envelope or the user object directly
+  // depending on whether the cache was primed by the login mutation.)
+  const { user } = useAuth();
+  const accountOwner: any = (user as any)?.user ?? user;
+  const cardholderName: string =
+    [accountOwner?.firstName, accountOwner?.lastName].filter(Boolean).join(" ").trim() ||
+    accountOwner?.username ||
+    "Cardholder";
+
+  // Demo card records linked to the signed-in user's real accounts.
+  // In a full deployment these would come from a /api/cards endpoint;
+  // the cardholder name and linked account always come from the owner.
+  const checkingAccount =
+    accounts.find(acc => acc.accountType === "checking") ?? accounts[0];
+  const savingsAccount =
+    accounts.find(acc => acc.accountType === "savings") ?? accounts[1];
+  const cards: DebitCard[] = [
+    {
+      id: 1,
+      accountId: checkingAccount?.id ?? 0,
+      cardNumber: "4532 1234 5678 9012",
+      cardholderName,
+      expiryDate: "12/26",
+      status: "active",
+      cardType: "debit",
+      isLocked: false,
+      dailyLimit: 1000,
+      monthlyLimit: 5000,
+      createdAt: "2024-01-15",
+      account: checkingAccount,
+    },
+    {
+      id: 2,
+      accountId: savingsAccount?.id ?? 0,
+      cardNumber: "5412 3456 7890 1234",
+      cardholderName,
+      expiryDate: "08/27",
+      status: "blocked",
+      cardType: "debit",
+      isLocked: true,
+      dailyLimit: 500,
+      monthlyLimit: 2500,
+      createdAt: "2023-08-20",
+      account: savingsAccount,
+    },
+  ];
 
   const form = useForm<CardOrderForm>({
-    resolver: zodResolver(cardOrderSchema),
+    resolver: zodResolver(cardOrderSchema) as any,
     defaultValues: {
       cardType: "debit",
       expeditedShipping: false,
@@ -563,8 +564,8 @@ export default function Cards() {
       </div>
 
       {/* Additional Modals */}
-      <TransferModal isOpen={isTransferModalOpen} onClose={() => setIsTransferModalOpen(false)} />
-      <BillPaymentModal isOpen={isBillPayModalOpen} onClose={() => setIsBillPayModalOpen(false)} />
+      <TransferModal open={isTransferModalOpen} onOpenChange={setIsTransferModalOpen} />
+      <BillPaymentModal open={isBillPayModalOpen} onOpenChange={setIsBillPayModalOpen} />
     </>
   );
 }

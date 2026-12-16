@@ -130,6 +130,9 @@ export const cryptoTransactions = pgTable("crypto_transactions", {
   fromAddress: varchar("from_address", { length: 100 }),
   transactionHash: varchar("transaction_hash", { length: 100 }),
   networkFee: decimal("network_fee", { precision: 20, scale: 8 }).default("0.00000000"),
+  // Deposit receipt uploaded by the user (stored file name under uploads/receipts)
+  receiptFileName: varchar("receipt_file_name", { length: 255 }),
+  receiptMimeType: varchar("receipt_mime_type", { length: 100 }),
   status: varchar("status", { length: 20 }).default("pending").notNull(),
   confirmations: integer("confirmations").default(0),
   createdAt: timestamp("created_at").defaultNow(),
@@ -697,6 +700,7 @@ export type InsertPaymentTransaction = z.infer<typeof insertPaymentTransactionSc
 export const profileUpdateSchema = insertUserSchema.pick({
   firstName: true,
   lastName: true,
+  email: true,
   phone: true,
   address: true,
 }).partial();
@@ -770,6 +774,11 @@ export type InsertDepositWithdrawalLog = typeof depositWithdrawalLogs.$inferInse
 
 // Admin update schemas
 export const adminUserUpdateSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  email: z.string().optional(),
+  phone: z.string().optional(),
+  address: z.string().optional(),
   role: z.string().optional(),
   status: z.string().optional(),
   cardOrderingEnabled: z.boolean().optional(),
@@ -783,12 +792,13 @@ export const adminWireTransferUpdateSchema = z.object({
   confirmationNumber: z.string().optional(),
   adminUserId: z.number().optional(),
   feeTransactionId: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export const systemSettingUpdateSchema = z.object({
   value: z.string(),
   description: z.string().optional(),
-  updatedBy: z.number(),
+  updatedBy: z.number().optional(),
 });
 
 export const adminNoticeUpdateSchema = z.object({
@@ -811,8 +821,14 @@ export const loginSchema = z.object({
 export const transferSchema = z.object({
   fromAccountId: z.number(),
   toAccountId: z.number(),
-  amount: z.string(),
-  description: z.string(),
+  amount: z.string().min(1, "Amount is required").refine(
+    (v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0,
+    "Enter a valid amount greater than 0"
+  ),
+  description: z.string().optional().default(""),
+}).refine((d) => d.fromAccountId !== d.toAccountId, {
+  message: "Source and destination accounts must be different",
+  path: ["toAccountId"],
 });
 
 export const billPaymentSchema = z.object({
@@ -833,9 +849,15 @@ export const domesticWireSchema = z.object({
   recipientName: z.string().min(1),
   recipientAccount: z.string().min(1),
   recipientBank: z.string().min(1),
+  recipientAddress: z.string().optional(),
+  recipientBankAddress: z.string().optional(),
+  feePayerId: z.string().optional(),
   routingNumber: z.string().min(1),
   amount: z.string(),
   purpose: z.string().optional(),
+  feePaymentMethod: z.string().optional(),
+  reference: z.string().optional(),
+  instructions: z.string().optional(),
 });
 
 export const internationalWireSchema = z.object({
@@ -843,23 +865,39 @@ export const internationalWireSchema = z.object({
   recipientName: z.string().min(1),
   recipientAccount: z.string().min(1),
   recipientBank: z.string().min(1),
+  recipientBankAddress: z.string().optional(),
   swiftCode: z.string().min(1),
   recipientAddress: z.string().min(1),
   amount: z.string(),
   purpose: z.string().optional(),
+  currency: z.string().optional(),
+  iban: z.string().optional(),
+  feePaymentMethod: z.string().optional(),
+  feePayerId: z.string().optional(),
+  reference: z.string().optional(),
+  instructions: z.string().optional(),
 });
 
 export const cryptoDepositSchema = z.object({
   cryptocurrency: z.string().min(1),
-  usdAmount: z.string(),
-  bankAccountId: z.number(),
-  walletAddress: z.string().optional(),
+  usdAmount: z.string().min(1, "USD amount is required").refine(
+    (v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0,
+    "Enter a valid amount greater than 0"
+  ),
+  // Optional: external-wallet deposits don't require a bank account
+  bankAccountId: z.number().optional(),
+  // The user's external wallet address that the crypto is sent from
+  walletAddress: z.string().trim().min(1, "Your external wallet address is required"),
 });
 
 export const cryptoWithdrawalSchema = z.object({
   cryptocurrency: z.string().min(1),
-  cryptoAmount: z.string(),
-  bankAccountId: z.number(),
+  cryptoAmount: z.string().min(1, "Crypto amount is required").refine(
+    (v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0,
+    "Enter a valid amount greater than 0"
+  ),
+  // Optional: withdrawals go to an external wallet, no bank account needed
+  bankAccountId: z.number().optional(),
   toAddress: z.string().min(1),
   notes: z.string().optional(),
 });
@@ -871,22 +909,38 @@ export const adminTransactionUpdateSchema = z.object({
 
 export const thirdPartyPaymentNoticeSchema = z.object({
   wireTransferId: z.number().optional(),
-  noticeType: z.string(),
-  title: z.string(),
-  message: z.string(),
+  noticeType: z.string().optional(),
+  title: z.string().optional(),
+  message: z.string().optional(),
   amount: z.string().optional(),
   paymentInstructions: z.string().optional(),
+  // Fields collected by the payment-notice modal
+  payerName: z.string().optional(),
+  payerCompany: z.string().optional(),
+  payerEmail: z.string().optional(),
+  payerPhone: z.string().optional(),
+  payerAddress: z.string().optional(),
+  paymentMethod: z.string().optional(),
+  currency: z.string().optional(),
+  paymentReference: z.string().optional(),
+  noticeText: z.string().optional(),
+  adminNotes: z.string().optional(),
 });
 
 export const zelleDepositSchema = z.object({
   amount: z.string(),
   email: z.string().email().optional(),
   phone: z.string().optional(),
+  accountId: z.number().optional(),
+  senderEmail: z.string().optional(),
+  senderPhone: z.string().optional(),
 });
 
 export const paypalDepositSchema = z.object({
   amount: z.string(),
   email: z.string().email(),
+  accountId: z.number().optional(),
+  senderEmail: z.string().optional(),
 });
 
 export const paymentProviderSchema = z.object({
@@ -904,3 +958,37 @@ export const adminApprovalSchema = z.object({
   adminNotes: z.string().optional(),
   rejectionReason: z.string().optional(),
 });
+
+// Inferred form-data types used by client pages/components
+export type BillPaymentData = z.infer<typeof billPaymentSchema>;
+export type DomesticWireData = z.infer<typeof domesticWireSchema>;
+export type InternationalWireData = z.infer<typeof internationalWireSchema>;
+export type ThirdPartyPaymentNoticeData = z.infer<typeof thirdPartyPaymentNoticeSchema>;
+export type PaypalDepositData = z.infer<typeof paypalDepositSchema>;
+export type PasswordUpdateData = z.infer<typeof passwordUpdateSchema>;
+export type TransferData = z.infer<typeof transferSchema>;
+export type ZelleDepositData = z.infer<typeof zelleDepositSchema>;
+export type CryptoDepositData = z.infer<typeof cryptoDepositSchema>;
+export type CryptoWithdrawalData = z.infer<typeof cryptoWithdrawalSchema>;
+
+// Supported deposit/withdrawal coins and the network(s) each can
+// legitimately be sent on. Users must send via the matching network.
+export const SUPPORTED_CRYPTO_COINS = ["BTC", "ETH", "USDT", "USDC", "LTC"] as const;
+export const CRYPTO_NETWORKS: Record<string, string[]> = {
+  BTC: ["Bitcoin"],
+  ETH: ["Ethereum (ERC20)"],
+  USDT: ["Ethereum (ERC20)", "Tron (TRC20)"],
+  USDC: ["Ethereum (ERC20)"],
+  LTC: ["Litecoin"],
+};
+
+// Derive the network for an address (address format wins, then coin).
+export function getCryptoNetwork(cryptocurrency: string, address?: string | null): string {
+  const coin = (cryptocurrency || "").toUpperCase();
+  const a = (address || "").trim();
+  if (a.startsWith("0x")) return "Ethereum (ERC20)";
+  if (coin === "USDT" && /^T[a-zA-Z0-9]{33}$/.test(a)) return "Tron (TRC20)";
+  if (coin === "BTC") return "Bitcoin";
+  if (coin === "LTC") return "Litecoin";
+  return CRYPTO_NETWORKS[coin]?.[0] ?? coin;
+}

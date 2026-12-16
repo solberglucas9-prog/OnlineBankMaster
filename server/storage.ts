@@ -95,7 +95,7 @@ import {
   type ProfileUpdateData,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, gte, lte, and, sql, inArray } from "drizzle-orm";
+import { eq, desc, asc, gte, lte, and, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -113,6 +113,7 @@ export interface IStorage {
   getAccount(id: number): Promise<Account | undefined>;
   createAccount(insertAccount: InsertAccount): Promise<Account>;
   updateAccountBalance(id: number, newBalance: string): Promise<void>;
+  updateAccountSettings(id: number, data: { accountName?: string; isActive?: boolean }): Promise<Account>;
 
   // Transaction methods
   getUserTransactions(userId: number, accountId?: number, limit?: number, offset?: number): Promise<Transaction[]>;
@@ -126,8 +127,10 @@ export interface IStorage {
   createPayee(insertPayee: InsertPayee): Promise<Payee>;
 
   // Bill payment methods
-  getUserBillPayments(userId: number): Promise<BillPayment[]>;
+  getUserBillPayments(userId: number): Promise<Array<BillPayment & { payee: { id: number; name: string } | null }>>;
   createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment>;
+  updateBillPaymentStatus(id: number, status: string): Promise<BillPayment>;
+  updateTransactionStatus(id: number, status: string): Promise<Transaction>;
 
   // Wire transfer methods
   getUserWireTransfers(userId: number): Promise<WireTransfer[]>;
@@ -262,6 +265,24 @@ export interface IStorage {
   updateApprovalStatus(id: number, status: string, adminUserId: number, adminNotes?: string, rejectionReason?: string): Promise<AdminApproval>;
   createDepositWithdrawalLog(log: InsertDepositWithdrawalLog): Promise<DepositWithdrawalLog>;
   getDepositWithdrawalLogs(userId?: number, limit?: number): Promise<DepositWithdrawalLog[]>;
+  updateAdminApproval(id: number, updateData: Partial<AdminApproval>): Promise<AdminApproval>;
+
+  // Aliases used by some routes
+  getPortfolioHistory(userId: number, limit?: number): Promise<PortfolioHistory[]>;
+  getAllTutorials(category?: string): Promise<Tutorial[]>;
+  getLeaderboard(limit?: number): Promise<any[]>;
+  getSpendingInsights(userId: number, limit?: number): Promise<SpendingInsight[]>;
+  getAiRecommendations(userId: number, limit?: number): Promise<AiRecommendation[]>;
+}
+
+// Coerce ISO-string date fields (from JSON request bodies) to Date for drizzle inserts.
+function coerceDates<T extends Record<string, any>>(obj: T, keys: string[]): T {
+  const out: Record<string, any> = { ...(obj as Record<string, any>) };
+  for (const k of keys) {
+    const v = out[k];
+    if (typeof v === "string" && v.length > 0) out[k] = new Date(v);
+  }
+  return out as T;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -320,7 +341,7 @@ export class DatabaseStorage implements IStorage {
       .update(users)
       .set({
         ...kycData,
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(),
       })
       .where(eq(users.id, id));
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -349,6 +370,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(accounts.id, id));
   }
 
+  async updateAccountSettings(id: number, data: { accountName?: string; isActive?: boolean }): Promise<Account> {
+    await db.update(accounts).set(data).where(eq(accounts.id, id));
+    const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
+    return account;
+  }
+
   // Transaction methods
   async getUserTransactions(userId: number, accountId?: number, limit = 50, offset = 0): Promise<Transaction[]> {
     if (accountId) {
@@ -362,7 +389,7 @@ export class DatabaseStorage implements IStorage {
     } else {
       // Get all user accounts first, then get transactions for those accounts
       const userAccounts = await db.select().from(accounts).where(eq(accounts.userId, userId));
-      const accountIds = userAccounts.map(acc => acc.id);
+      const accountIds = userAccounts.map((acc: any) => acc.id);
       
       if (accountIds.length === 0) {
         return [];
@@ -426,7 +453,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Bill payment methods
-  async getUserBillPayments(userId: number): Promise<BillPayment[]> {
+  async getUserBillPayments(userId: number): Promise<Array<BillPayment & { payee: { id: number; name: string } | null }>> {
     return await db
       .select({
         id: billPayments.id,
@@ -437,6 +464,7 @@ export class DatabaseStorage implements IStorage {
         dueDate: billPayments.dueDate,
         description: billPayments.description,
         status: billPayments.status,
+        processedAt: billPayments.processedAt,
         createdAt: billPayments.createdAt,
         payee: {
           id: payees.id,
@@ -452,6 +480,21 @@ export class DatabaseStorage implements IStorage {
   async createBillPayment(insertBillPayment: InsertBillPayment): Promise<BillPayment> {
     const [billPayment] = await db.insert(billPayments).values(insertBillPayment).returning();
     return billPayment;
+  }
+
+  async updateBillPaymentStatus(id: number, status: string): Promise<BillPayment> {
+    await db
+      .update(billPayments)
+      .set({ status, processedAt: status === "completed" ? new Date() : undefined })
+      .where(eq(billPayments.id, id));
+    const [billPayment] = await db.select().from(billPayments).where(eq(billPayments.id, id));
+    return billPayment;
+  }
+
+  async updateTransactionStatus(id: number, status: string): Promise<Transaction> {
+    await db.update(transactions).set({ status }).where(eq(transactions.id, id));
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
+    return transaction;
   }
 
   // Wire transfer methods
@@ -871,13 +914,324 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDepositWithdrawalLogs(userId?: number, limit = 50): Promise<DepositWithdrawalLog[]> {
-    let query = db.select().from(depositWithdrawalLogs);
+    let query: any = db.select().from(depositWithdrawalLogs);
     
     if (userId) {
       query = query.where(eq(depositWithdrawalLogs.userId, userId));
     }
     
     return await query.orderBy(desc(depositWithdrawalLogs.createdAt)).limit(limit);
+  }
+
+  // Advanced Security Methods
+  async getTwoFactorAuth(userId: number): Promise<TwoFactorAuth | undefined> {
+    const [row] = await db.select().from(twoFactorAuth).where(eq(twoFactorAuth.userId, userId));
+    return row || undefined;
+  }
+
+  async createTwoFactorAuth(data: InsertTwoFactorAuth): Promise<TwoFactorAuth> {
+    const [row] = await db.insert(twoFactorAuth).values(data).returning();
+    return row;
+  }
+
+  async updateTwoFactorAuth(userId: number, data: Partial<InsertTwoFactorAuth>): Promise<TwoFactorAuth> {
+    await db.update(twoFactorAuth).set(data).where(eq(twoFactorAuth.userId, userId));
+    const [row] = await db.select().from(twoFactorAuth).where(eq(twoFactorAuth.userId, userId));
+    return row;
+  }
+
+  async createSmsVerification(data: InsertSmsVerification): Promise<SmsVerification> {
+    const [row] = await db.insert(smsVerifications).values(coerceDates(data, ["expiresAt"])).returning();
+    return row;
+  }
+
+  async verifySmsCode(userId: number, code: string, purpose: string): Promise<boolean> {
+    const [row] = await db
+      .select()
+      .from(smsVerifications)
+      .where(and(eq(smsVerifications.code, code), eq(smsVerifications.purpose, purpose)))
+      .orderBy(desc(smsVerifications.createdAt))
+      .limit(1);
+    if (!row || row.isUsed) return false;
+    if (row.userId !== null && row.userId !== undefined && row.userId !== userId) return false;
+    if (row.expiresAt && new Date(row.expiresAt) < new Date()) return false;
+    await db.update(smsVerifications).set({ isUsed: true }).where(eq(smsVerifications.id, row.id));
+    return true;
+  }
+
+  async createSecurityLog(data: InsertSecurityLog): Promise<SecurityLog> {
+    const [row] = await db.insert(securityLogs).values(data).returning();
+    return row;
+  }
+
+  async getUserSecurityLogs(userId: number, limit = 50): Promise<SecurityLog[]> {
+    return await db
+      .select()
+      .from(securityLogs)
+      .where(eq(securityLogs.userId, userId))
+      .orderBy(desc(securityLogs.createdAt))
+      .limit(limit);
+  }
+
+  // Loan Management Methods
+  async getUserLoans(userId: number): Promise<Loan[]> {
+    return await db.select().from(loans).where(eq(loans.userId, userId)).orderBy(desc(loans.createdAt));
+  }
+
+  async getLoan(id: number): Promise<Loan | undefined> {
+    const [row] = await db.select().from(loans).where(eq(loans.id, id));
+    return row || undefined;
+  }
+
+  async createLoan(data: InsertLoan): Promise<Loan> {
+    const [row] = await db
+      .insert(loans)
+      .values(coerceDates(data, ["nextPaymentDate", "applicationDate", "approvalDate", "disbursementDate"]))
+      .returning();
+    return row;
+  }
+
+  async updateLoan(id: number, data: Partial<InsertLoan>): Promise<Loan> {
+    await db
+      .update(loans)
+      .set(coerceDates(data, ["nextPaymentDate", "applicationDate", "approvalDate", "disbursementDate"]))
+      .where(eq(loans.id, id));
+    const [row] = await db.select().from(loans).where(eq(loans.id, id));
+    return row;
+  }
+
+  async getLoanPayments(loanId: number): Promise<LoanPayment[]> {
+    return await db.select().from(loanPayments).where(eq(loanPayments.loanId, loanId)).orderBy(desc(loanPayments.paymentDate));
+  }
+
+  async createLoanPayment(data: InsertLoanPayment): Promise<LoanPayment> {
+    const [row] = await db.insert(loanPayments).values(coerceDates(data, ["paymentDate"])).returning();
+    return row;
+  }
+
+  // Credit Card Management Methods
+  async getUserCreditCards(userId: number): Promise<CreditCard[]> {
+    return await db.select().from(creditCards).where(eq(creditCards.userId, userId)).orderBy(desc(creditCards.createdAt));
+  }
+
+  async getCreditCard(id: number): Promise<CreditCard | undefined> {
+    const [row] = await db.select().from(creditCards).where(eq(creditCards.id, id));
+    return row || undefined;
+  }
+
+  async createCreditCard(data: InsertCreditCard): Promise<CreditCard> {
+    const [row] = await db.insert(creditCards).values(coerceDates(data, ["expiryDate"])).returning();
+    return row;
+  }
+
+  async updateCreditCard(id: number, data: Partial<InsertCreditCard>): Promise<CreditCard> {
+    await db.update(creditCards).set(coerceDates(data, ["expiryDate"])).where(eq(creditCards.id, id));
+    const [row] = await db.select().from(creditCards).where(eq(creditCards.id, id));
+    return row;
+  }
+
+  async getCreditCardTransactions(cardId: number, limit = 50): Promise<CreditCardTransaction[]> {
+    return await db
+      .select()
+      .from(creditCardTransactions)
+      .where(eq(creditCardTransactions.cardId, cardId))
+      .orderBy(desc(creditCardTransactions.transactionDate))
+      .limit(limit);
+  }
+
+  async createCreditCardTransaction(data: InsertCreditCardTransaction): Promise<CreditCardTransaction> {
+    const [row] = await db.insert(creditCardTransactions).values(coerceDates(data, ["transactionDate"])).returning();
+    return row;
+  }
+
+  // Investment Portfolio Methods
+  async getUserInvestments(userId: number): Promise<Investment[]> {
+    return await db.select().from(investments).where(eq(investments.userId, userId)).orderBy(desc(investments.createdAt));
+  }
+
+  async getInvestment(id: number): Promise<Investment | undefined> {
+    const [row] = await db.select().from(investments).where(eq(investments.id, id));
+    return row || undefined;
+  }
+
+  async createInvestment(data: InsertInvestment): Promise<Investment> {
+    const [row] = await db.insert(investments).values(data).returning();
+    return row;
+  }
+
+  async updateInvestment(id: number, data: Partial<InsertInvestment>): Promise<Investment> {
+    await db.update(investments).set(data).where(eq(investments.id, id));
+    const [row] = await db.select().from(investments).where(eq(investments.id, id));
+    return row;
+  }
+
+  async getUserPortfolioHistory(userId: number, limit = 50): Promise<PortfolioHistory[]> {
+    return await db
+      .select()
+      .from(portfolioHistory)
+      .where(eq(portfolioHistory.userId, userId))
+      .orderBy(desc(portfolioHistory.recordDate))
+      .limit(limit);
+  }
+
+  async getPortfolioHistory(userId: number, limit = 50): Promise<PortfolioHistory[]> {
+    return this.getUserPortfolioHistory(userId, limit);
+  }
+
+  async createPortfolioHistory(data: InsertPortfolioHistory): Promise<PortfolioHistory> {
+    const [row] = await db.insert(portfolioHistory).values(coerceDates(data, ["recordDate"])).returning();
+    return row;
+  }
+
+  // Financial Health & Goals Methods
+  async getFinancialHealthScore(userId: number): Promise<FinancialHealthScore | undefined> {
+    const [row] = await db.select().from(financialHealthScore).where(eq(financialHealthScore.userId, userId));
+    return row || undefined;
+  }
+
+  async createFinancialHealthScore(data: InsertFinancialHealthScore): Promise<FinancialHealthScore> {
+    const [row] = await db.insert(financialHealthScore).values(coerceDates(data, ["lastCalculated"])).returning();
+    return row;
+  }
+
+  async updateFinancialHealthScore(userId: number, data: Partial<InsertFinancialHealthScore>): Promise<FinancialHealthScore> {
+    await db.update(financialHealthScore).set(coerceDates(data, ["lastCalculated"])).where(eq(financialHealthScore.userId, userId));
+    const [row] = await db.select().from(financialHealthScore).where(eq(financialHealthScore.userId, userId));
+    return row;
+  }
+
+  async getUserFinancialGoals(userId: number): Promise<FinancialGoal[]> {
+    return await db.select().from(financialGoals).where(eq(financialGoals.userId, userId)).orderBy(desc(financialGoals.createdAt));
+  }
+
+  async getFinancialGoal(id: number): Promise<FinancialGoal | undefined> {
+    const [row] = await db.select().from(financialGoals).where(eq(financialGoals.id, id));
+    return row || undefined;
+  }
+
+  async createFinancialGoal(data: InsertFinancialGoal): Promise<FinancialGoal> {
+    const values: any = { ...data };
+    delete values.updatedAt;
+    const [row] = await db.insert(financialGoals).values(coerceDates(values, ["targetDate"])).returning();
+    return row;
+  }
+
+  async updateFinancialGoal(id: number, data: Partial<InsertFinancialGoal>): Promise<FinancialGoal> {
+    const values: any = { ...data };
+    delete values.updatedAt;
+    await db.update(financialGoals).set(coerceDates(values, ["targetDate"])).where(eq(financialGoals.id, id));
+    const [row] = await db.select().from(financialGoals).where(eq(financialGoals.id, id));
+    return row;
+  }
+
+  async getGoalContributions(goalId: number): Promise<GoalContribution[]> {
+    return await db.select().from(goalContributions).where(eq(goalContributions.goalId, goalId)).orderBy(desc(goalContributions.contributionDate));
+  }
+
+  async createGoalContribution(data: InsertGoalContribution): Promise<GoalContribution> {
+    const [row] = await db.insert(goalContributions).values(coerceDates(data, ["contributionDate"])).returning();
+    return row;
+  }
+
+  // Gamified Learning Methods
+  async getUserProgress(userId: number): Promise<UserProgress | undefined> {
+    const [row] = await db.select().from(userProgress).where(eq(userProgress.userId, userId));
+    return row || undefined;
+  }
+
+  async createUserProgress(data: InsertUserProgress): Promise<UserProgress> {
+    const [row] = await db.insert(userProgress).values(coerceDates(data, ["lastActivity"])).returning();
+    return row;
+  }
+
+  async updateUserProgress(userId: number, data: Partial<InsertUserProgress>): Promise<UserProgress> {
+    await db.update(userProgress).set(data).where(eq(userProgress.userId, userId));
+    const [row] = await db.select().from(userProgress).where(eq(userProgress.userId, userId));
+    return row;
+  }
+
+  async getTutorials(category?: string): Promise<Tutorial[]> {
+    if (category) {
+      return await db.select().from(tutorials).where(eq(tutorials.category, category)).orderBy(asc(tutorials.order));
+    }
+    return await db.select().from(tutorials).orderBy(asc(tutorials.order));
+  }
+
+  async getAllTutorials(category?: string): Promise<Tutorial[]> {
+    return this.getTutorials(category);
+  }
+
+  async getTutorial(id: number): Promise<Tutorial | undefined> {
+    const [row] = await db.select().from(tutorials).where(eq(tutorials.id, id));
+    return row || undefined;
+  }
+
+  async createTutorial(data: InsertTutorial): Promise<Tutorial> {
+    const [row] = await db.insert(tutorials).values(data).returning();
+    return row;
+  }
+
+  async getLeaderboard(limit = 10): Promise<any[]> {
+    const rows = await db
+      .select()
+      .from(userProgress)
+      .orderBy(desc(userProgress.totalPoints))
+      .limit(limit);
+    const result: any[] = [];
+    for (const r of rows) {
+      const [u] = await db.select().from(users).where(eq(users.id, r.userId));
+      result.push({
+        ...r,
+        username: u?.username ?? null,
+        firstName: u?.firstName ?? null,
+        lastName: u?.lastName ?? null,
+        name: u ? `${u.firstName} ${u.lastName}` : "Unknown",
+      });
+    }
+    return result;
+  }
+
+  // AI-Powered Insights Methods
+  async getUserSpendingInsights(userId: number, limit = 50): Promise<SpendingInsight[]> {
+    return await db
+      .select()
+      .from(spendingInsights)
+      .where(eq(spendingInsights.userId, userId))
+      .orderBy(desc(spendingInsights.createdAt))
+      .limit(limit);
+  }
+
+  async getSpendingInsights(userId: number, limit = 50): Promise<SpendingInsight[]> {
+    return this.getUserSpendingInsights(userId, limit);
+  }
+
+  async createSpendingInsight(data: InsertSpendingInsight): Promise<SpendingInsight> {
+    const [row] = await db.insert(spendingInsights).values(data).returning();
+    return row;
+  }
+
+  async getUserAiRecommendations(userId: number, limit = 50): Promise<AiRecommendation[]> {
+    return await db
+      .select()
+      .from(aiRecommendations)
+      .where(eq(aiRecommendations.userId, userId))
+      .orderBy(desc(aiRecommendations.createdAt))
+      .limit(limit);
+  }
+
+  async getAiRecommendations(userId: number, limit = 50): Promise<AiRecommendation[]> {
+    return this.getUserAiRecommendations(userId, limit);
+  }
+
+  async createAiRecommendation(data: InsertAiRecommendation): Promise<AiRecommendation> {
+    const [row] = await db.insert(aiRecommendations).values(coerceDates(data, ["expiresAt"])).returning();
+    return row;
+  }
+
+  async updateAiRecommendation(id: number, data: Partial<InsertAiRecommendation>): Promise<AiRecommendation> {
+    await db.update(aiRecommendations).set(data).where(eq(aiRecommendations.id, id));
+    const [row] = await db.select().from(aiRecommendations).where(eq(aiRecommendations.id, id));
+    return row;
   }
 }
 

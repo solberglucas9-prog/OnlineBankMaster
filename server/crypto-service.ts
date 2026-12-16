@@ -1,4 +1,25 @@
 // Crypto service for real-time exchange rates and wallet operations
+import { randomBytes } from "crypto";
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+function randomBase58(length: number): string {
+  const bytes = randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) out += BASE58_ALPHABET[bytes[i] % 58];
+  return out;
+}
+
+// Used only when the live price API is unreachable, so deposits/prices
+// degrade gracefully instead of failing outright.
+const FALLBACK_PRICES: Record<string, number> = {
+  BTC: 45000,
+  ETH: 1400,
+  USDT: 1,
+  USDC: 1,
+  LTC: 40,
+};
+
 interface CryptoPrice {
   symbol: string;
   price: number;
@@ -63,9 +84,15 @@ class CryptoService {
       return price;
     } catch (error) {
       console.error(`Failed to fetch price for ${symbol}:`, error);
-      // Return cached price if available, otherwise throw
+      // Return cached price if available, otherwise a fallback quote
+      // so deposits don't fail just because the price API is down.
       if (cached) {
         return cached.price;
+      }
+      const fallback = FALLBACK_PRICES[symbol.toUpperCase()];
+      if (fallback) {
+        console.warn(`Using fallback price for ${symbol}: ${fallback}`);
+        return fallback;
       }
       throw new Error(`Unable to fetch current price for ${symbol}`);
     }
@@ -110,31 +137,39 @@ class CryptoService {
       }
     }
 
+    // Fill any still-missing symbols with fallback quotes
+    for (const symbol of symbols) {
+      if (!prices[symbol]) {
+        const fallback = FALLBACK_PRICES[symbol.toUpperCase()];
+        if (fallback) {
+          prices[symbol] = { symbol, price: fallback, change24h: 0, lastUpdated: new Date() };
+        }
+      }
+    }
+
     return prices;
   }
 
   generateWalletAddress(cryptocurrency: string): WalletGenerationResult {
-    // Generate a demo wallet address (in production, use proper crypto libraries)
-    const timestamp = Date.now().toString();
-    const random = Math.random().toString(36).substring(2);
-    
+    // Generate format-valid demo wallet addresses (same rules as
+    // validateAddress): BTC/LTC Base58, ETH-family 0x + 40 hex chars.
     switch (cryptocurrency.toLowerCase()) {
       case 'btc':
         return {
-          address: `1${random}${timestamp}`.substring(0, 34),
-          privateKey: `KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn`
+          address: `1${randomBase58(32)}`,
+          privateKey: `K${randomBase58(50)}`
         };
       case 'eth':
       case 'usdt':
       case 'usdc':
         return {
-          address: `0x${random}${timestamp}`.substring(0, 42),
-          privateKey: `0x${''.padStart(64, random)}`
+          address: `0x${randomBytes(20).toString('hex')}`,
+          privateKey: `0x${randomBytes(32).toString('hex')}`
         };
       case 'ltc':
         return {
-          address: `L${random}${timestamp}`.substring(0, 34),
-          privateKey: `6u${random}${timestamp}`.substring(0, 52)
+          address: `L${randomBase58(32)}`,
+          privateKey: `6${randomBase58(50)}`
         };
       default:
         throw new Error(`Unsupported cryptocurrency: ${cryptocurrency}`);
@@ -147,9 +182,12 @@ class CryptoService {
         return /^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(address) || 
                /^bc1[a-z0-9]{39,59}$/.test(address);
       case 'eth':
-      case 'usdt':
       case 'usdc':
         return /^0x[a-fA-F0-9]{40}$/.test(address);
+      case 'usdt':
+        // ERC20 (0x…) or TRC20 (T… base58) USDT
+        return /^0x[a-fA-F0-9]{40}$/.test(address) ||
+               /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address);
       case 'ltc':
         return /^[LM3][a-km-zA-HJ-NP-Z1-9]{26,33}$/.test(address) ||
                /^ltc1[a-z0-9]{39,59}$/.test(address);
@@ -160,7 +198,7 @@ class CryptoService {
 
   calculateNetworkFee(cryptocurrency: string, priority: 'low' | 'medium' | 'high' = 'medium'): number {
     // Estimated network fees in the respective cryptocurrency
-    const fees = {
+    const fees: Record<string, { low: number; medium: number; high: number }> = {
       'btc': { low: 0.0001, medium: 0.0003, high: 0.0008 },
       'eth': { low: 0.002, medium: 0.005, high: 0.01 },
       'usdt': { low: 0.002, medium: 0.005, high: 0.01 }, // ERC-20 USDT

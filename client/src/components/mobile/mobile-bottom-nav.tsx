@@ -1,14 +1,7 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Home, 
-  CreditCard, 
-  Send, 
-  Receipt, 
-  User,
-  Bitcoin
-} from "lucide-react";
+import { Home, CreditCard, Send, Receipt } from "lucide-react";
 
 export function MobileBottomNav() {
   const [location, setLocation] = useLocation();

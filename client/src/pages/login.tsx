@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,15 +15,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { University } from "lucide-react";
+
 import { useEffect } from "react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { login, isLoginPending, loginError, isAuthenticated } = useAuth();
+  const { login, isLoginPending, loginError, isAuthenticated, user } = useAuth();
 
   const form = useForm<LoginData>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginSchema) as any,
     defaultValues: {
       username: "",
       password: "",
@@ -32,9 +32,11 @@ export default function Login() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      setLocation("/dashboard");
+      const u: any = (user as any)?.user ?? user;
+      const isAdmin = u?.role === "admin" || u?.role === "super_admin";
+      setLocation(isAdmin ? "/admin" : "/dashboard");
     }
-  }, [isAuthenticated, setLocation]);
+  }, [isAuthenticated, user, setLocation]);
 
   const onSubmit = (data: LoginData) => {
     login(data);

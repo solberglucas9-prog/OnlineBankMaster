@@ -7,15 +7,82 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+
+function isHttpMethod(v: unknown): v is string {
+  return typeof v === "string" && HTTP_METHODS.includes(v.toUpperCase());
+}
+
+function isUrl(v: unknown): v is string {
+  return typeof v === "string" && (v.startsWith("/") || v.startsWith("http://") || v.startsWith("https://"));
+}
+
+export interface ApiRequestOptions {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+// Supported call conventions (all used in this codebase):
+//   apiRequest("POST", url, data)
+//   apiRequest(url, "POST", data)
+//   apiRequest(url, { method: "POST", body: JSON.stringify(data) })
+//   apiRequest(url, data)            // defaults to POST
+//   apiRequest(url)                  // defaults to GET
+//   apiRequest(url, { method: "GET" })
+export async function apiRequest(method: string, url: string, data?: unknown): Promise<Response>;
+export async function apiRequest(url: string, method: string, data?: unknown): Promise<Response>;
+export async function apiRequest(url: string, options?: ApiRequestOptions): Promise<Response>;
+export async function apiRequest(url: string, data?: unknown): Promise<Response>;
 export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown | undefined,
+  arg1: string,
+  arg2?: unknown,
+  arg3?: unknown,
 ): Promise<Response> {
+  let method = "GET";
+  let url = "";
+  let data: unknown;
+
+  if (isUrl(arg1)) {
+    url = arg1;
+    if (isHttpMethod(arg2)) {
+      method = String(arg2).toUpperCase();
+      data = arg3;
+    } else if (
+      arg2 !== undefined &&
+      arg2 !== null &&
+      typeof arg2 === "object" &&
+      !Array.isArray(arg2) &&
+      ("method" in (arg2 as any) || "body" in (arg2 as any))
+    ) {
+      const opts = arg2 as ApiRequestOptions;
+      method = (opts.method || "GET").toUpperCase();
+      data = opts.body;
+    } else if (arg2 !== undefined) {
+      method = "POST";
+      data = arg2;
+    } else {
+      method = "GET";
+    }
+  } else {
+    // (method, url, data)
+    method = String(arg1 || "GET").toUpperCase();
+    url = arg2 as string;
+    data = arg3;
+  }
+
+  const hasBody = data !== undefined && data !== null && method !== "GET";
+  const body =
+    data === undefined || data === null
+      ? undefined
+      : typeof data === "string"
+        ? data
+        : JSON.stringify(data);
+
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    headers: hasBody ? { "Content-Type": "application/json" } : {},
+    body: hasBody ? body : undefined,
     credentials: "include",
   });
 
@@ -24,6 +91,8 @@ export async function apiRequest(
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
+// The API responses in this app are not given static response types per-endpoint;
+// returning `any` keeps query data usable instead of `unknown`/`{}` at every call site.
 export const getQueryFn: <T>(options: {
   on401: UnauthorizedBehavior;
 }) => QueryFunction<T> =
@@ -44,7 +113,8 @@ export const getQueryFn: <T>(options: {
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      queryFn: getQueryFn({ on401: "throw" }) as QueryFunction<any>,
       refetchInterval: false,
       refetchOnWindowFocus: false,
       staleTime: Infinity,

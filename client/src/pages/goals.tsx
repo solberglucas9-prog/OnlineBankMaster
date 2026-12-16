@@ -4,14 +4,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Target, Calendar, DollarSign, Plus, TrendingUp, Trophy, PiggyBank, Home, Car, GraduationCap } from "lucide-react";
+import { Target, DollarSign, Plus, TrendingUp, Trophy, PiggyBank, Home, Car, GraduationCap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -42,7 +42,7 @@ export default function GoalsPage() {
   const [contributeOpen, setContributeOpen] = useState(false);
 
   const goalForm = useForm<z.infer<typeof goalSchema>>({
-    resolver: zodResolver(goalSchema),
+    resolver: zodResolver(goalSchema) as any,
     defaultValues: {
       title: "",
       description: "",
@@ -54,7 +54,7 @@ export default function GoalsPage() {
   });
 
   const contributionForm = useForm<z.infer<typeof contributionSchema>>({
-    resolver: zodResolver(contributionSchema),
+    resolver: zodResolver(contributionSchema) as any,
     defaultValues: {
       amount: "",
       note: "",
@@ -62,13 +62,13 @@ export default function GoalsPage() {
   });
 
   // Fetch financial goals
-  const { data: goals, isLoading } = useQuery({
+  const { data: goals, isLoading } = useQuery<any>({
     queryKey: ["/api/goals"],
     enabled: !!user,
   });
 
   // Fetch goal contributions
-  const { data: contributions } = useQuery({
+  const { data: contributions } = useQuery<any>({
     queryKey: ["/api/goals", selectedGoal?.id, "contributions"],
     enabled: !!user && !!selectedGoal,
   });

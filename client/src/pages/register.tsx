@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { University } from "lucide-react";
+
 import { z } from "zod";
 
 const registerSchema = insertUserSchema.extend({
@@ -31,7 +31,7 @@ export default function Register() {
   const { register, isRegisterPending, registerError, isAuthenticated } = useAuth();
 
   const form = useForm<RegisterData>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(registerSchema) as any,
     defaultValues: {
       username: "",
       email: "",

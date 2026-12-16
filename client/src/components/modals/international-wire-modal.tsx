@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -32,12 +32,6 @@ const currencies = [
   { code: "CHF", name: "Swiss Franc" },
 ];
 
-const countries = [
-  "United Kingdom", "Canada", "Germany", "France", "Italy", "Spain", "Netherlands",
-  "Switzerland", "Australia", "Japan", "Singapore", "Hong Kong", "Sweden", "Norway",
-  "Denmark", "Belgium", "Austria", "Ireland", "Finland", "Portugal", "Other"
-];
-
 export function InternationalWireModal({ open, onOpenChange }: InternationalWireModalProps) {
   const [step, setStep] = useState<"form" | "review" | "success">("form");
   const [wireData, setWireData] = useState<InternationalWireData | null>(null);
@@ -48,15 +42,15 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
     queryKey: ["/api/accounts"],
   });
 
-  const form = useForm<InternationalWireData>({
-    resolver: zodResolver(internationalWireSchema),
+  const form = useForm<InternationalWireData, any, InternationalWireData>({
+    resolver: zodResolver(internationalWireSchema) as any,
     defaultValues: {
       amount: "",
       currency: "USD",
       recipientName: "",
       recipientAddress: "",
-      recipientAccountNumber: "",
-      recipientBankName: "",
+      recipientAccount: "",
+      recipientBank: "",
       recipientBankAddress: "",
       swiftCode: "",
       iban: "",
@@ -285,7 +279,7 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
 
                   <FormField
                     control={form.control}
-                    name="recipientAccountNumber"
+                    name="recipientAccount"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Recipient Account Number</FormLabel>
@@ -307,7 +301,7 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
                 <CardContent className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="recipientBankName"
+                    name="recipientBank"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Bank Name</FormLabel>
@@ -499,12 +493,12 @@ export function InternationalWireModal({ open, onOpenChange }: InternationalWire
                   </div>
                   <div>
                     <Label className="text-gray-600">Bank:</Label>
-                    <p className="font-medium">{wireData.recipientBankName}</p>
+                    <p className="font-medium">{wireData.recipientBank}</p>
                     <p className="text-gray-600 text-xs mt-1">{wireData.recipientBankAddress}</p>
                   </div>
                   <div>
                     <Label className="text-gray-600">Account Number:</Label>
-                    <p className="font-medium">{wireData.recipientAccountNumber}</p>
+                    <p className="font-medium">{wireData.recipientAccount}</p>
                   </div>
                   <div>
                     <Label className="text-gray-600">SWIFT Code:</Label>

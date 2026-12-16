@@ -1,19 +1,29 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PiggyBank, Wallet, Eye, MoreHorizontal, CreditCard, Calendar, DollarSign, Bitcoin } from "lucide-react";
-import { formatCurrency, formatAccountNumber } from "@/lib/auth";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PiggyBank, Wallet, Eye, MoreHorizontal, CreditCard, Calendar, DollarSign, Bitcoin, Settings, Landmark, Bell, Mail, MessageSquare, FileText, ShieldCheck, ArrowLeftRight } from "lucide-react";
+import { formatCurrency, formatAccountNumber, formatDate } from "@/lib/auth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { Account, CryptoWallet } from "@shared/schema";
 
 export default function Accounts() {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showManageModal, setShowManageModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [settingsName, setSettingsName] = useState("");
+  const [settingsActive, setSettingsActive] = useState(true);
+  const [accountPrefs, setAccountPrefs] = useState({ emailAlerts: true, smsAlerts: false, lowBalanceAlerts: true });
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: accounts = [] } = useQuery<Account[]>({
     queryKey: ["/api/accounts"],
@@ -32,6 +42,55 @@ export default function Accounts() {
     setSelectedAccount(account);
     setShowManageModal(true);
   };
+
+  const handleAccountSettings = () => {
+    if (!selectedAccount) return;
+    setSettingsName(selectedAccount.accountName);
+    setSettingsActive(!!selectedAccount.isActive);
+    try {
+      const saved = localStorage.getItem(`cb-account-prefs:${selectedAccount.id}`);
+      if (saved) {
+        setAccountPrefs({ emailAlerts: true, smsAlerts: false, lowBalanceAlerts: true, ...JSON.parse(saved) });
+      }
+    } catch { /* corrupted prefs — keep defaults */ }
+    setShowManageModal(false);
+    setShowSettingsModal(true);
+  };
+
+  const updateAccountPref = (key: "emailAlerts" | "smsAlerts" | "lowBalanceAlerts", value: boolean) => {
+    const next = { ...accountPrefs, [key]: value };
+    setAccountPrefs(next);
+    if (selectedAccount) {
+      try { localStorage.setItem(`cb-account-prefs:${selectedAccount.id}`, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    }
+  };
+
+  const saveSettingsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("PATCH", `/api/accounts/${selectedAccount?.id}`, {
+        accountName: settingsName.trim(),
+        isActive: settingsActive,
+      });
+      return response.json();
+    },
+    onSuccess: (updated: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      if (updated?.id) setSelectedAccount(updated);
+      setShowSettingsModal(false);
+      toast({
+        title: "Settings Saved",
+        description: "Your account settings have been updated.",
+      });
+    },
+    onError: (error: any) => {
+      let description = error?.message || "Failed to save account settings";
+      try {
+        const jsonStart = description.indexOf("{");
+        if (jsonStart >= 0) description = JSON.parse(description.slice(jsonStart)).message || description;
+      } catch { /* keep raw message */ }
+      toast({ title: "Save Failed", description, variant: "destructive" });
+    },
+  });
 
   const handleTransfer = () => {
     setShowDetailsModal(false);
@@ -53,10 +112,6 @@ export default function Accounts() {
 
   const getAccountIcon = (type: string) => {
     return type === 'savings' ? Wallet : PiggyBank;
-  };
-
-  const getAccountColor = (type: string) => {
-    return type === 'savings' ? 'bg-bank-success' : 'bg-bank-primary';
   };
 
   return (
@@ -90,7 +145,6 @@ export default function Accounts() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {accounts.map((account) => {
             const IconComponent = getAccountIcon(account.accountType);
-            const colorClass = getAccountColor(account.accountType);
 
             return (
               <Card key={account.id} className="group hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 hover:scale-105 border-0 bg-white/80 backdrop-blur-xl overflow-hidden">
@@ -393,12 +447,12 @@ export default function Accounts() {
                   <CreditCard className="h-4 w-4 mr-2" />
                   Request Debit Card
                 </Button>
-                <Button 
-                  className="w-full" 
+                <Button
+                  className="w-full"
                   variant="outline"
-                  onClick={() => alert('Account settings coming soon!')}
+                  onClick={handleAccountSettings}
                 >
-                  <Eye className="h-4 w-4 mr-2" />
+                  <Settings className="h-4 w-4 mr-2" />
                   Account Settings
                 </Button>
               </div>
@@ -409,6 +463,169 @@ export default function Accounts() {
                 </p>
               </div>
             </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Account Settings Modal */}
+      <Dialog open={showSettingsModal} onOpenChange={setShowSettingsModal}>
+        <DialogContent className="max-w-xl p-0 overflow-hidden">
+          {selectedAccount && (
+            <>
+              {/* Branded header */}
+              <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 text-white px-6 pt-6 pb-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 shrink-0 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center">
+                    <Landmark className="h-6 w-6 text-amber-300" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <DialogTitle className="text-white text-xl">Account Settings</DialogTitle>
+                    <DialogDescription className="text-blue-200">
+                      {selectedAccount.accountName} · {formatAccountNumber(selectedAccount.accountNumber)}
+                    </DialogDescription>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
+                      settingsActive ? "bg-green-500/20 text-green-300 border border-green-400/40" : "bg-red-500/20 text-red-300 border border-red-400/40"
+                    }`}
+                  >
+                    {settingsActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6 pt-5 space-y-6">
+                {/* Summary tiles */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-xl bg-gray-50 border p-3 text-center">
+                    <p className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">Balance</p>
+                    <p className="font-bold text-gray-900 truncate">{formatCurrency(selectedAccount.balance)}</p>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 border p-3 text-center">
+                    <p className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">Account Type</p>
+                    <p className="font-bold text-gray-900 capitalize truncate">{selectedAccount.accountType}</p>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 border p-3 text-center">
+                    <p className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">Opened</p>
+                    <p className="font-bold text-gray-900 truncate">{selectedAccount.createdAt ? formatDate(selectedAccount.createdAt) : "—"}</p>
+                  </div>
+                </div>
+
+                {/* Account profile */}
+                <section className="space-y-3">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                    <Settings className="h-4 w-4 text-bank-primary" /> Account Profile
+                  </h3>
+                  <div className="space-y-2">
+                    <label htmlFor="account-name" className="text-sm font-medium text-gray-700">Account Name</label>
+                    <Input
+                      id="account-name"
+                      value={settingsName}
+                      maxLength={100}
+                      onChange={(e) => setSettingsName(e.target.value)}
+                      placeholder="e.g. Primary Checking"
+                    />
+                    <p className="text-xs text-gray-400">
+                      Account number <span className="font-mono font-medium text-gray-600">{selectedAccount.accountNumber}</span> cannot be changed.
+                    </p>
+                  </div>
+                </section>
+
+                {/* Status */}
+                <section className="space-y-3">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                    <ShieldCheck className="h-4 w-4 text-bank-primary" /> Account Status
+                  </h3>
+                  <div className="flex items-center justify-between rounded-xl border p-3.5">
+                    <div>
+                      <p className="text-sm font-medium">Account Active</p>
+                      <p className="text-xs text-gray-500">
+                        {settingsActive
+                          ? "This account can send and receive transfers."
+                          : "Inactive accounts can't send or receive transfers."}
+                      </p>
+                    </div>
+                    <Switch checked={settingsActive} onCheckedChange={setSettingsActive} />
+                  </div>
+                  {!settingsActive && (
+                    <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                      Deactivating this account will block transfers to and from it until you reactivate it here.
+                    </p>
+                  )}
+                </section>
+
+                {/* Quick actions */}
+                <section className="space-y-3">
+                  <h3 className="text-sm font-semibold text-gray-900">Quick Actions</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button type="button" variant="outline" size="sm" className="flex-col h-auto py-2.5 gap-1" onClick={() => { setShowSettingsModal(false); handleTransfer(); }}>
+                      <ArrowLeftRight className="h-4 w-4" /> Transfer
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="flex-col h-auto py-2.5 gap-1" onClick={() => { setShowSettingsModal(false); handleStatements(); }}>
+                      <FileText className="h-4 w-4" /> Statements
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="flex-col h-auto py-2.5 gap-1" onClick={() => { setShowSettingsModal(false); handleCards(); }}>
+                      <CreditCard className="h-4 w-4" /> Debit Card
+                    </Button>
+                  </div>
+                </section>
+
+                {/* Alerts & notifications */}
+                <section className="space-y-3">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                    <Bell className="h-4 w-4 text-bank-primary" /> Alerts &amp; Notifications
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between rounded-xl border p-3.5">
+                      <div className="flex items-center gap-3">
+                        <Mail className="h-4 w-4 text-gray-400" />
+                        <div>
+                          <p className="text-sm font-medium">Email alerts</p>
+                          <p className="text-xs text-gray-500">Transaction confirmations by email</p>
+                        </div>
+                      </div>
+                      <Switch checked={accountPrefs.emailAlerts} onCheckedChange={(v) => updateAccountPref("emailAlerts", v)} />
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl border p-3.5">
+                      <div className="flex items-center gap-3">
+                        <MessageSquare className="h-4 w-4 text-gray-400" />
+                        <div>
+                          <p className="text-sm font-medium">SMS alerts</p>
+                          <p className="text-xs text-gray-500">Text alerts for account activity</p>
+                        </div>
+                      </div>
+                      <Switch checked={accountPrefs.smsAlerts} onCheckedChange={(v) => updateAccountPref("smsAlerts", v)} />
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl border p-3.5">
+                      <div className="flex items-center gap-3">
+                        <Bell className="h-4 w-4 text-gray-400" />
+                        <div>
+                          <p className="text-sm font-medium">Low-balance alerts</p>
+                          <p className="text-xs text-gray-500">Notify me when this balance runs low</p>
+                        </div>
+                      </div>
+                      <Switch checked={accountPrefs.lowBalanceAlerts} onCheckedChange={(v) => updateAccountPref("lowBalanceAlerts", v)} />
+                    </div>
+                  </div>
+                  <p className="flex items-center gap-1.5 text-[11px] text-gray-400">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Alert preferences are saved on this device for this account.
+                  </p>
+                </section>
+
+                <div className="flex justify-end space-x-2 pt-2 border-t">
+                  <Button type="button" variant="outline" onClick={() => setShowSettingsModal(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                    disabled={!settingsName.trim() || saveSettingsMutation.isPending}
+                    onClick={() => saveSettingsMutation.mutate()}
+                  >
+                    {saveSettingsMutation.isPending ? "Saving..." : "Save Settings"}
+                  </Button>
+                </div>
+              </div>
+            </>
           )}
         </DialogContent>
       </Dialog>

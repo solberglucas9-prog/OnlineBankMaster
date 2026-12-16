@@ -4,25 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DemoVideoModal } from "@/components/modals/demo-video-modal";
-import {
-  Shield,
-  CreditCard,
-  Smartphone,
-  TrendingUp,
-  Users,
-  Globe,
-  Star,
-  ArrowRight,
-  CheckCircle,
-  Zap,
-  Lock,
-  HeadphonesIcon,
-  Award,
-  BarChart3,
-  Wallet,
-  Eye,
-  Clock,
-} from "lucide-react";
+import { Shield, Smartphone, TrendingUp, Users, Globe, Star, ArrowRight, CheckCircle, Zap, Lock, HeadphonesIcon, Award, Wallet, Eye, Clock } from "lucide-react";
 
 export default function Landing() {
   const [activeFeature, setActiveFeature] = useState(0);

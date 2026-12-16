@@ -24,7 +24,7 @@ export default function Statements() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const { data: accounts = [] } = useQuery({
+  const { data: accounts = [] } = useQuery<any>({
     queryKey: ["/api/accounts"],
   });
 
@@ -139,7 +139,7 @@ export default function Statements() {
                       <SelectValue placeholder="Choose an account" />
                     </SelectTrigger>
                     <SelectContent>
-                      {accounts.map((account) => (
+                      {accounts.map((account: any) => (
                         <SelectItem key={account.id} value={account.id.toString()}>
                           {account.accountName} - {formatAccountNumber(account.accountNumber)} 
                           ({formatCurrency(account.balance)})
@@ -265,7 +265,7 @@ export default function Statements() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {accounts.map((account) => (
+                    {accounts.map((account: any) => (
                       <div
                         key={account.id}
                         className={`p-3 border rounded-lg cursor-pointer transition-colors ${

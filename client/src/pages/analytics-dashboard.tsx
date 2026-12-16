@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart3, TrendingUp, PieChart, DollarSign, Calendar, Target, AlertCircle } from "lucide-react";
+import { BarChart3, TrendingUp, DollarSign, Calendar, Target, AlertCircle } from "lucide-react";
 
 interface AnalyticsData {
   accountOverview: {

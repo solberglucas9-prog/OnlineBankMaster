@@ -2,36 +2,8 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-  DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
-import { 
-  University, 
-  User, 
-  ChevronDown, 
-  LogOut,
-  Menu,
-  X,
-  Home,
-  CreditCard,
-  Send,
-  Globe,
-  Shield,
-  TrendingUp,
-  BarChart3,
-  Brain,
-  Banknote,
-  PiggyBank,
-  Settings,
-  Target,
-  Bell,
-  Receipt
-} from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
+import { User, ChevronDown, LogOut, Menu, X, Home, CreditCard, Send, Globe, Shield, TrendingUp, BarChart3, Brain, Banknote, PiggyBank, Settings, Target, Bell, Receipt } from "lucide-react";
 import { formatDateTime } from "@/lib/auth";
 
 export function Navigation() {

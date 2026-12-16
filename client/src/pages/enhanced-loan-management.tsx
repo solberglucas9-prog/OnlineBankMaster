@@ -15,31 +15,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { 
-  Calculator,
-  CreditCard, 
-  Home,
-  Car,
-  Building,
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  CheckCircle,
-  Clock,
-  AlertTriangle,
-  FileText,
-  Download,
-  PlusCircle,
-  BarChart3,
-  Target,
-  Zap
-} from "lucide-react";
+import { Calculator, CreditCard, Home, Car, Building, Calendar, DollarSign, CheckCircle, FileText, Download, PlusCircle } from "lucide-react";
 
 const loanApplicationSchema = z.object({
   loanType: z.string().min(1, "Loan type is required"),
@@ -92,7 +74,7 @@ export default function EnhancedLoanManagement() {
   });
 
   const form = useForm<z.infer<typeof loanApplicationSchema>>({
-    resolver: zodResolver(loanApplicationSchema),
+    resolver: zodResolver(loanApplicationSchema) as any,
     defaultValues: {
       loanType: "",
       amount: "",
@@ -175,12 +157,12 @@ export default function EnhancedLoanManagement() {
     }
   ];
 
-  const { data: loans = mockLoans } = useQuery({
+  const { data: loans = mockLoans } = useQuery<any>({
     queryKey: ["/api/loans"],
     enabled: !!user,
   });
 
-  const { data: payments = mockPayments } = useQuery({
+  const { data: payments = mockPayments } = useQuery<any>({
     queryKey: ["/api/loan-payments", selectedLoan?.id],
     enabled: !!user && !!selectedLoan,
   });

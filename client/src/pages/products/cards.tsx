@@ -2,7 +2,7 @@ import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { CreditCard, Star, Shield, Gift, CheckCircle } from "lucide-react";
+import { CreditCard, Shield, Gift, CheckCircle } from "lucide-react";
 
 export default function CreditCards() {
   const creditCards = [

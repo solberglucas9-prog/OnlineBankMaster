@@ -25,27 +25,8 @@ import {
   BarChart,
   Bar
 } from "recharts";
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  DollarSign,
-  PieChart as PieChartIcon,
-  BarChart3,
-  Target,
-  AlertTriangle,
-  CheckCircle,
-  Zap,
-  Eye,
-  Settings,
-  Download,
-  RefreshCw,
-  ArrowUp,
-  ArrowDown,
-  Activity,
-  Calendar,
-  Info
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { TrendingUp, DollarSign, Target, Download, RefreshCw, ArrowUp, ArrowDown, Activity } from "lucide-react";
+import { motion } from "framer-motion";
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4'];
 
@@ -181,30 +162,30 @@ export default function EnhancedInvestmentPortfolio() {
     { date: '2024-06', value: 57985 }
   ];
 
-  const { data: investments = mockInvestments } = useQuery({
+  const { data: investments = mockInvestments } = useQuery<any>({
     queryKey: ["/api/investments"],
     enabled: !!user,
     refetchInterval: autoRefresh ? 30000 : false,
   });
 
-  const { data: portfolio = mockPortfolio } = useQuery({
+  const { data: portfolio = mockPortfolio } = useQuery<any>({
     queryKey: ["/api/portfolio"],
     enabled: !!user,
     refetchInterval: autoRefresh ? 30000 : false,
   });
 
-  const { data: performanceData = mockPerformanceData } = useQuery({
+  const { data: performanceData = mockPerformanceData } = useQuery<any>({
     queryKey: ["/api/portfolio/performance", timeRange],
     enabled: !!user,
   });
 
-  const allocationData = Object.entries(portfolio.allocation).map(([key, value]) => ({
+  const allocationData = Object.entries(portfolio.allocation as Record<string, number>).map(([key, value]) => ({
     name: key.charAt(0).toUpperCase() + key.slice(1),
     value,
     color: COLORS[Object.keys(portfolio.allocation).indexOf(key)]
   }));
 
-  const sectorData = investments.reduce((acc: any[], inv) => {
+  const sectorData = investments.reduce((acc: any[], inv: any) => {
     const existing = acc.find(item => item.sector === inv.sector);
     if (existing) {
       existing.value += inv.value;
@@ -365,12 +346,12 @@ export default function EnhancedInvestmentPortfolio() {
                   <div>
                     <p className="text-sm font-medium text-gray-600">Best Performer</p>
                     <p className="text-lg font-bold text-gray-900">
-                      {investments.reduce((best, inv) => 
+                      {investments.reduce((best: any, inv: any) => 
                         inv.totalReturnPercent > (best?.totalReturnPercent || -Infinity) ? inv : best
                       )?.symbol}
                     </p>
                     <p className="text-sm text-green-600">
-                      +{investments.reduce((best, inv) => 
+                      +{investments.reduce((best: any, inv: any) => 
                         inv.totalReturnPercent > (best?.totalReturnPercent || -Infinity) ? inv : best
                       )?.totalReturnPercent.toFixed(2)}%
                     </p>
@@ -479,9 +460,9 @@ export default function EnhancedInvestmentPortfolio() {
               <CardContent>
                 <div className="space-y-3">
                   {investments
-                    .sort((a, b) => b.dayChangePercent - a.dayChangePercent)
+                    .sort((a: any, b: any) => b.dayChangePercent - a.dayChangePercent)
                     .slice(0, 5)
-                    .map((investment) => (
+                    .map((investment: any) => (
                       <motion.div
                         key={investment.id}
                         className="flex items-center justify-between p-3 rounded-lg bg-gray-50"
@@ -539,7 +520,7 @@ export default function EnhancedInvestmentPortfolio() {
                       </tr>
                     </thead>
                     <tbody>
-                      {investments.map((investment) => (
+                      {investments.map((investment: any) => (
                         <motion.tr
                           key={investment.id}
                           className="border-b hover:bg-gray-50"

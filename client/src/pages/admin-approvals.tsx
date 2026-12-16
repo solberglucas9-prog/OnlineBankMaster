@@ -25,6 +25,8 @@ interface AdminApproval {
   rejectedAt?: string;
   createdAt: string;
   updatedAt: string;
+  hasReceipt?: boolean;
+  receiptFileName?: string | null;
 }
 
 export default function AdminApprovals() {
@@ -33,7 +35,7 @@ export default function AdminApprovals() {
   const [adminNotes, setAdminNotes] = React.useState("");
   const [rejectionReason, setRejectionReason] = React.useState("");
 
-  const { data: approvals, isLoading } = useQuery({
+  const { data: approvals, isLoading } = useQuery<any>({
     queryKey: ["/api/admin/approvals/pending"],
   });
 
@@ -271,6 +273,33 @@ export default function AdminApprovals() {
                               <div className="text-sm text-gray-600 dark:text-gray-400 font-mono break-all">
                                 {details.fromAddress}
                               </div>
+                            </div>
+                          )}
+                          {approval.transactionType === "crypto_deposit" && (
+                            <div className="md:col-span-2">
+                              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Deposit Receipt
+                              </Label>
+                              {approval.hasReceipt ? (
+                                <div>
+                                  <a
+                                    href={`/api/crypto/transactions/${approval.transactionId}/receipt`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-sm text-blue-600 hover:underline font-medium"
+                                  >
+                                    View uploaded receipt
+                                    {approval.receiptFileName ? ` (${approval.receiptFileName})` : ""}
+                                  </a>
+                                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                                    Verify this receipt matches the external transfer before approving.
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-sm text-amber-600 dark:text-amber-400">
+                                  No receipt uploaded for this deposit
+                                </div>
+                              )}
                             </div>
                           )}
                         </>

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "wouter";
+
 import { useAuth } from "@/hooks/use-auth";
 import { Navigation } from "@/components/layout/navigation";
-import { MobileDashboard } from "@/components/mobile/mobile-dashboard";
+
 import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
 import { TransferModal } from "@/components/modals/transfer-modal";
 import { BillPaymentModal } from "@/components/modals/bill-payment-modal";
@@ -14,11 +14,11 @@ import { KYCStatusCard } from "@/components/dashboard/kyc-status-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -27,116 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+
 import { useToast } from "@/hooks/use-toast";
-import {
-  ArrowLeftRight,
-  FileText,
-  CreditCard,
-  Settings,
-  PiggyBank,
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  Shield,
-  AlertTriangle,
-  Eye,
-  BarChart3,
-  Activity,
-  Globe,
-  Zap,
-  Star,
-  ArrowUpRight,
-  ArrowDownRight,
-  Smartphone,
-  MoreHorizontal,
-  Send,
-  Plus,
-  Minus,
-  DollarSign,
-  Target,
-  Award,
-  Bell,
-  Calculator,
-  Calendar,
-  CheckCircle,
-  Clock,
-  CreditCard as CreditCardIcon,
-  Home,
-  Building,
-  Car,
-  Plane,
-  Coffee,
-  ShoppingCart,
-  Users,
-  Lock,
-  Unlock,
-  QrCode,
-  Fingerprint,
-  Key,
-  MessageSquare,
-  TrendingDown as TrendingDownIcon,
-  PieChart,
-  LineChart,
-  Bitcoin,
-  Briefcase,
-  GraduationCap,
-  Heart,
-  Phone,
-  Mail,
-  MapPin,
-  Camera,
-  Upload,
-  Download,
-  Search,
-  Filter,
-  SortDesc,
-  RefreshCw,
-  ExternalLink,
-  Info,
-  HelpCircle,
-  UserCheck,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Pause,
-  Play,
-  SkipForward,
-  SkipBack,
-  Volume2,
-  VolumeX,
-  Mic,
-  MicOff,
-  Video,
-  VideoOff,
-  Share2,
-  Copy,
-  Edit,
-  Trash2,
-  Archive,
-  Bookmark,
-  Flag,
-  Tag,
-  Layers,
-  Grid,
-  List,
-  Menu,
-  X,
-  ChevronDown,
-  ChevronUp,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowLeftRight, FileText, CreditCard, Settings, PiggyBank, Wallet, TrendingUp, Shield, Eye, BarChart3, Activity, Globe, Zap, Star, ArrowUpRight, ArrowDownRight, Smartphone, MoreHorizontal, Send, Plus, CheckCircle, Lock, Unlock, Fingerprint, Key, PieChart, Bitcoin, Download, Grid } from "lucide-react";
 import { formatCurrency, formatAccountNumber, formatDateTime } from "@/lib/auth";
 import { apiRequest } from "@/lib/queryClient";
-import type { Account, Transaction, User, Payee, WireTransfer } from "@shared/schema";
+import type { Account, Transaction, Payee, WireTransfer } from "@shared/schema";
 
 export default function Dashboard() {
   const { user } = useAuth();

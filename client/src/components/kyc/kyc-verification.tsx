@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+
 import { kycSubmissionSchema, type KYCSubmission } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -9,8 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+
+
 import {
   Select,
   SelectContent,
@@ -26,19 +26,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Shield,
-  Upload,
-  FileText,
-  CreditCard,
-  Home,
-  User,
-  Briefcase,
-  DollarSign,
-  Calendar,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
+import { Shield, Upload, FileText, CreditCard, Home, User, CheckCircle, AlertCircle } from "lucide-react";
 
 type KYCFormData = KYCSubmission;
 
@@ -55,7 +43,7 @@ export function KYCVerification({ userId, currentStatus = "pending", onComplete 
   const queryClient = useQueryClient();
 
   const form = useForm<KYCFormData>({
-    resolver: zodResolver(kycSubmissionSchema),
+    resolver: zodResolver(kycSubmissionSchema) as any,
     mode: "onChange",
     defaultValues: {
       dateOfBirth: "",

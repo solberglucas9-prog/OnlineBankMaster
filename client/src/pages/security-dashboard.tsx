@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Shield, Lock, Smartphone, Eye, AlertTriangle, CheckCircle, Clock, Key, Fingerprint, Globe, Activity, Settings } from "lucide-react";
 
 interface SecurityEvent {

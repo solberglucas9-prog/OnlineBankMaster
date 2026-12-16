@@ -2,7 +2,7 @@ import { Navigation } from "@/components/layout/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { TrendingUp, PieChart, Target, Shield, DollarSign, BarChart3, CheckCircle } from "lucide-react";
+import { TrendingUp, PieChart, Target, Shield, BarChart3, CheckCircle } from "lucide-react";
 
 export default function Investments() {
   const investmentOptions = [

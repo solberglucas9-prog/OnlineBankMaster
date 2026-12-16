@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -35,14 +35,14 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
     queryKey: ["/api/accounts"],
   });
 
-  const form = useForm<DomesticWireData>({
-    resolver: zodResolver(domesticWireSchema),
+  const form = useForm<DomesticWireData, any, DomesticWireData>({
+    resolver: zodResolver(domesticWireSchema) as any,
     defaultValues: {
       amount: "",
       recipientName: "",
       recipientAddress: "",
-      recipientAccountNumber: "",
-      recipientBankName: "",
+      recipientAccount: "",
+      recipientBank: "",
       recipientBankAddress: "",
       routingNumber: "",
       purpose: "",
@@ -288,7 +288,7 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
 
                   <FormField
                     control={form.control}
-                    name="recipientAccountNumber"
+                    name="recipientAccount"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Recipient Account Number</FormLabel>
@@ -310,7 +310,7 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
                 <CardContent className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="recipientBankName"
+                    name="recipientBank"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Bank Name</FormLabel>
@@ -478,12 +478,12 @@ export function DomesticWireModal({ open, onOpenChange }: DomesticWireModalProps
                   </div>
                   <div>
                     <Label className="text-gray-600">Bank:</Label>
-                    <p className="font-medium">{wireData.recipientBankName}</p>
+                    <p className="font-medium">{wireData.recipientBank}</p>
                     <p className="text-gray-600 text-xs mt-1">{wireData.recipientBankAddress}</p>
                   </div>
                   <div>
                     <Label className="text-gray-600">Account Number:</Label>
-                    <p className="font-medium">{wireData.recipientAccountNumber}</p>
+                    <p className="font-medium">{wireData.recipientAccount}</p>
                   </div>
                   <div>
                     <Label className="text-gray-600">Routing Number:</Label>

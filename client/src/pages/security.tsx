@@ -9,27 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
-import { 
-  Shield, 
-  Key, 
-  Mail, 
-  Activity, 
-  CheckCircle, 
-  AlertTriangle, 
-  Eye,
-  EyeOff,
-  Lock,
-  Settings,
-  Zap,
-  FileCheck,
-  Wifi,
-  Clock,
-  AlertCircle,
-  TrendingUp,
-  Globe,
-  Smartphone
-} from "lucide-react";
+
+import { Shield, Key, Mail, Activity, CheckCircle, AlertTriangle, Lock, Settings, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -43,13 +24,13 @@ export default function SecurityPage() {
   const [twoFactorCode, setTwoFactorCode] = useState("");
 
   // Fetch security settings
-  const { data: securitySettings, isLoading } = useQuery({
+  const { data: securitySettings, isLoading } = useQuery<any>({
     queryKey: ["/api/security/status"],
     enabled: !!user,
   });
 
   // Fetch security logs  
-  const { data: securityLogs } = useQuery({
+  const { data: securityLogs } = useQuery<any>({
     queryKey: ["/api/security/logs"],
     enabled: !!user,
     select: (data) => data?.securityLogs || [],
@@ -58,7 +39,8 @@ export default function SecurityPage() {
   // Enable/Disable 2FA
   const toggle2FAMutation = useMutation({
     mutationFn: async (data: { enabled: boolean; code?: string }) => {
-      return await apiRequest("/api/security/2fa/toggle", "POST", data);
+      const res = await apiRequest("/api/security/2fa/toggle", "POST", data);
+      return res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/security/status"] });
@@ -75,7 +57,7 @@ export default function SecurityPage() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/login";
         }, 500);
         return;
       }
@@ -103,7 +85,7 @@ export default function SecurityPage() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/login";
         }, 500);
         return;
       }
@@ -128,7 +110,7 @@ export default function SecurityPage() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/login";
         }, 500);
         return;
       }

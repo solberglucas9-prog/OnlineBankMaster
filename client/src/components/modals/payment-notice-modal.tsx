@@ -32,8 +32,8 @@ export function PaymentNoticeModal({
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const form = useForm<ThirdPartyPaymentNoticeData>({
-    resolver: zodResolver(thirdPartyPaymentNoticeSchema),
+  const form = useForm<ThirdPartyPaymentNoticeData, any, ThirdPartyPaymentNoticeData>({
+    resolver: zodResolver(thirdPartyPaymentNoticeSchema) as any,
     defaultValues: {
       wireTransferId,
       payerName: "",

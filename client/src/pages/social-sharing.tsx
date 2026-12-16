@@ -6,39 +6,16 @@ import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
+
+
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { 
-  Share2, 
-  Target, 
-  Award, 
-  TrendingUp,
-  Twitter,
-  Facebook,
-  Instagram,
-  Linkedin,
-  Link,
-  Download,
-  Eye,
-  EyeOff,
-  Sparkles,
-  Trophy,
-  CheckCircle,
-  Calendar,
-  DollarSign,
-  PiggyBank,
-  CreditCard,
-  Home,
-  Car,
-  GraduationCap
-} from "lucide-react";
+import { Share2, Target, Award, Twitter, Facebook, Linkedin, Link, Download, Eye, EyeOff, Sparkles, CheckCircle, Calendar, PiggyBank, Home, Car, GraduationCap } from "lucide-react";
 
 interface Goal {
   id: number;
@@ -149,12 +126,12 @@ export default function SocialSharing() {
     }
   ];
 
-  const { data: goals = mockGoals } = useQuery({
+  const { data: goals = mockGoals } = useQuery<any>({
     queryKey: ["/api/goals"],
     enabled: !!user,
   });
 
-  const { data: achievements = mockAchievements } = useQuery({
+  const { data: achievements = mockAchievements } = useQuery<any>({
     queryKey: ["/api/achievements"],
     enabled: !!user,
   });
@@ -323,7 +300,7 @@ export default function SocialSharing() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {goals.map((goal) => {
+                  {goals.map((goal: any) => {
                     const progress = (goal.currentAmount / goal.targetAmount) * 100;
                     const CategoryIcon = getCategoryIcon(goal.category);
                     
@@ -396,7 +373,7 @@ export default function SocialSharing() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {achievements.map((achievement) => (
+                  {achievements.map((achievement: any) => (
                     <motion.div
                       key={achievement.id}
                       className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${

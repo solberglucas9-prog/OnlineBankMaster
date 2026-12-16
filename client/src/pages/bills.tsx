@@ -11,11 +11,11 @@ import { formatCurrency, formatDate } from "@/lib/auth";
 export default function Bills() {
   const [isBillPayModalOpen, setIsBillPayModalOpen] = useState(false);
 
-  const { data: billPayments = [] } = useQuery({
+  const { data: billPayments = [] } = useQuery<any>({
     queryKey: ["/api/bill-payments"],
   });
 
-  const { data: payees = [] } = useQuery({
+  const { data: payees = [] } = useQuery<any>({
     queryKey: ["/api/payees"],
   });
 

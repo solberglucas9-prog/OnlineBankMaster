@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,17 +23,17 @@ export function PayPalDepositModal({ isOpen, onClose }: PayPalDepositModalProps)
   const queryClient = useQueryClient();
 
   // Fetch user accounts
-  const { data: accounts } = useQuery({
+  const { data: accounts } = useQuery<any>({
     queryKey: ["/api/accounts"],
   });
 
   // Fetch PayPal provider information
-  const { data: paypalProvider } = useQuery({
+  const { data: paypalProvider } = useQuery<any>({
     queryKey: ["/api/payment-providers/paypal"],
   });
 
   const form = useForm<PaypalDepositData>({
-    resolver: zodResolver(paypalDepositSchema),
+    resolver: zodResolver(paypalDepositSchema) as any,
     defaultValues: {
       accountId: 0,
       amount: "",

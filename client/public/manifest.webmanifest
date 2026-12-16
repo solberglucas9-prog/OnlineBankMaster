@@ -1,0 +1,13 @@
+{
+  "name": "Capital Bankers",
+  "short_name": "Capital Bankers",
+  "description": "Secure online banking: accounts, transfers, wires, bills, cards and crypto.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#1e40af",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

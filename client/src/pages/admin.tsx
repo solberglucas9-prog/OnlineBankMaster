@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
@@ -16,7 +16,8 @@ import { formatCurrency, formatDate } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { adminUserUpdateSchema, adminWireTransferUpdateSchema, systemSettingUpdateSchema, type AdminUserUpdateData, type AdminWireTransferUpdateData, type SystemSettingUpdateData, type SystemSetting, type User, type Transaction, type WireTransfer, type CryptoTransaction, type AdminLog } from "@shared/schema";
-import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Eye, Filter, Lock, Unlock, Settings, Check, Play } from "lucide-react";
+import { Shield, Users, CreditCard, ArrowLeftRight, Bitcoin, Activity, Edit, Filter, Lock, Unlock, Settings, Check, Play, DollarSign, Plus, Ban } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Admin() {
   const [selectedTab, setSelectedTab] = useState("users");
@@ -24,6 +25,14 @@ export default function Admin() {
   const [editWireModalOpen, setEditWireModalOpen] = useState(false);
   const [cardPermissionsModalOpen, setCardPermissionsModalOpen] = useState(false);
   const [editSettingModalOpen, setEditSettingModalOpen] = useState(false);
+  const [receivingDrafts, setReceivingDrafts] = useState<Record<string, { address: string; network: string }>>({});
+  const [adjustModalOpen, setAdjustModalOpen] = useState(false);
+  const [adjustTargetUser, setAdjustTargetUser] = useState<User | null>(null);
+  const [adjustAccountId, setAdjustAccountId] = useState<string>("");
+  const [adjustAmount, setAdjustAmount] = useState("");
+  const [adjustDescription, setAdjustDescription] = useState("");
+  const [createSettingOpen, setCreateSettingOpen] = useState(false);
+  const [newSetting, setNewSetting] = useState({ key: "", value: "", category: "general", description: "" });
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedWireTransfer, setSelectedWireTransfer] = useState<WireTransfer | null>(null);
   const [selectedSetting, setSelectedSetting] = useState<SystemSetting | null>(null);
@@ -54,11 +63,32 @@ export default function Admin() {
 
   const { data: systemSettings, isLoading: settingsLoading } = useQuery<SystemSetting[]>({
     queryKey: ["/api/admin/settings"],
-    select: (data) => data?.filter(setting => setting.category === 'fees') || [],
   });
 
-  const userForm = useForm<AdminUserUpdateData>({
-    resolver: zodResolver(adminUserUpdateSchema),
+  const { data: pendingApprovals } = useQuery<any>({
+    queryKey: ["/api/admin/approvals/pending"],
+  });
+
+  const { data: adjustAccounts } = useQuery<any>({
+    queryKey: ["/api/admin/users", adjustTargetUser?.id, "accounts"],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/users/${adjustTargetUser?.id}/accounts`, { credentials: "include" });
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
+    },
+    enabled: adjustModalOpen && !!adjustTargetUser,
+  });
+
+  const { user: authUser } = useAuth();
+  const currentAdmin: any = (authUser as any)?.user ?? authUser;
+
+  const { data: receivingWalletsAdmin } = useQuery<any>({
+    queryKey: ["/api/admin/crypto/receiving-wallets"],
+    enabled: selectedTab === "receiving-wallets",
+  });
+
+  const userForm = useForm<AdminUserUpdateData, any, AdminUserUpdateData>({
+    resolver: zodResolver(adminUserUpdateSchema) as any,
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -70,8 +100,8 @@ export default function Admin() {
     },
   });
 
-  const wireForm = useForm<AdminWireTransferUpdateData>({
-    resolver: zodResolver(adminWireTransferUpdateSchema),
+  const wireForm = useForm<AdminWireTransferUpdateData, any, AdminWireTransferUpdateData>({
+    resolver: zodResolver(adminWireTransferUpdateSchema) as any,
     defaultValues: {
       status: "pending",
       confirmationNumber: "",
@@ -79,11 +109,10 @@ export default function Admin() {
     },
   });
 
-  const settingForm = useForm<SystemSettingUpdateData>({
-    resolver: zodResolver(systemSettingUpdateSchema),
+  const settingForm = useForm<SystemSettingUpdateData, any, SystemSettingUpdateData>({
+    resolver: zodResolver(systemSettingUpdateSchema) as any,
     defaultValues: {
-      settingKey: "",
-      settingValue: "",
+      value: "",
       description: "",
     },
   });
@@ -91,7 +120,7 @@ export default function Admin() {
   // Update user mutation
   const updateUserMutation = useMutation({
     mutationFn: async (data: AdminUserUpdateData) => {
-      return await apiRequest("PUT", `/api/admin/users/${data.userId}`, data);
+      return await apiRequest("PUT", `/api/admin/users/${selectedUser?.id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
@@ -114,7 +143,7 @@ export default function Admin() {
   // Update wire transfer mutation
   const updateWireTransferMutation = useMutation({
     mutationFn: async (data: AdminWireTransferUpdateData) => {
-      return await apiRequest("PUT", `/api/admin/wire-transfers/${data.wireTransferId}`, data);
+      return await apiRequest("PUT", `/api/admin/wire-transfers/${selectedWireTransfer?.id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/wire-transfers"] });
@@ -180,10 +209,78 @@ export default function Admin() {
     },
   });
 
+  // Update platform receiving wallet (per coin/network) mutation
+  const updateReceivingWalletMutation = useMutation({
+    mutationFn: async (data: { cryptocurrency: string; address: string; network: string }) =>
+      apiRequest("PATCH", "/api/admin/crypto/receiving-wallet", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/crypto/receiving-wallets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/crypto/receiving-wallets"] });
+      toast({
+        title: "Success",
+        description: "Receiving wallet updated for all users",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update receiving wallet",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Suspend / reactivate a user
+  const toggleUserStatusMutation = useMutation({
+    mutationFn: async (data: { userId: number; status: string }) =>
+      apiRequest("PUT", `/api/admin/users/${data.userId}`, { status: data.status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      toast({ title: "Success", description: "User status updated" });
+    },
+    onError: (error: any) => toast({ title: "Error", description: error.message || "Failed to update user status", variant: "destructive" }),
+  });
+
+  // Credit/debit a user's account balance
+  const adjustBalanceMutation = useMutation({
+    mutationFn: async () =>
+      apiRequest("POST", `/api/admin/users/${adjustTargetUser?.id}/accounts/${adjustAccountId}/adjustments`, {
+        amount: adjustAmount,
+        description: adjustDescription || "Admin balance adjustment",
+      }),
+    onSuccess: async (res: any) => {
+      const data = await res.json().catch(() => ({}));
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/transactions"] });
+      setAdjustModalOpen(false);
+      setAdjustAmount("");
+      setAdjustDescription("");
+      toast({
+        title: "Balance Adjusted",
+        description: `New balance: ${formatCurrency(data?.balanceAfter ?? "0")}`,
+      });
+    },
+    onError: (error: any) => toast({ title: "Error", description: error.message || "Failed to adjust balance", variant: "destructive" }),
+  });
+
+  // Create a new system setting
+  const createSettingMutation = useMutation({
+    mutationFn: async () => apiRequest("POST", "/api/admin/settings", newSetting),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/logs"] });
+      setCreateSettingOpen(false);
+      setNewSetting({ key: "", value: "", category: "general", description: "" });
+      toast({ title: "Success", description: "Setting created" });
+    },
+    onError: (error: any) => toast({ title: "Error", description: error.message || "Failed to create setting", variant: "destructive" }),
+  });
+
   const openEditUser = (user: User) => {
     setSelectedUser(user);
     userForm.reset({
-      userId: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email || "",
@@ -198,7 +295,6 @@ export default function Admin() {
   const openEditWireTransfer = (wireTransfer: WireTransfer) => {
     setSelectedWireTransfer(wireTransfer);
     wireForm.reset({
-      wireTransferId: wireTransfer.id,
       status: wireTransfer.status,
       confirmationNumber: wireTransfer.confirmationNumber || "",
       notes: "",
@@ -217,8 +313,7 @@ export default function Admin() {
   const openEditSetting = (setting: SystemSetting) => {
     setSelectedSetting(setting);
     settingForm.reset({
-      settingKey: setting.settingKey,
-      settingValue: setting.settingValue,
+      value: setting.value,
       description: setting.description || "",
     });
     setEditSettingModalOpen(true);
@@ -227,8 +322,8 @@ export default function Admin() {
   const onSettingSubmit = (data: SystemSettingUpdateData) => {
     if (selectedSetting) {
       updateSettingMutation.mutate({
-        key: selectedSetting.settingKey,
-        value: data.settingValue,
+        key: selectedSetting.key,
+        value: data.value,
       });
     }
   };
@@ -311,42 +406,82 @@ export default function Admin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center">
-            <Shield className="h-8 w-8 mr-3 text-blue-600" />
-            Admin Panel
-          </h1>
-          <p className="text-gray-600">Manage users, transactions, and system operations</p>
+      {/* Professional admin header */}
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 text-white p-6 shadow-sm">
+        <div className="flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <p className="text-[11px] font-bold tracking-[0.25em] text-blue-300">
+              ADMINISTRATION CONSOLE
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight flex items-center mt-1">
+              <Shield className="h-8 w-8 mr-3 text-amber-400" />
+              Admin Panel
+            </h1>
+            <p className="text-blue-200 mt-1">
+              Full control over users, accounts, approvals, wallets and system settings.
+            </p>
+            {currentAdmin && (
+              <p className="text-sm text-blue-300 mt-2">
+                Signed in as{" "}
+                <span className="font-semibold text-white">
+                  {[currentAdmin.firstName, currentAdmin.lastName].filter(Boolean).join(" ") || currentAdmin.username}
+                </span>{" "}
+                · {(currentAdmin.role || "admin").replace("_", " ")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => window.location.href = '/admin/approvals'}
+              className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold"
+            >
+              <Shield className="h-4 w-4" />
+              Pending Approvals
+              {(pendingApprovals?.length || 0) > 0 && (
+                <Badge className="bg-slate-900 text-white">{pendingApprovals.length}</Badge>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => window.location.href = '/dashboard'}
+              className="border-white/40 text-white hover:bg-white/10"
+            >
+              User Dashboard
+            </Button>
+          </div>
         </div>
-        <Button
-          onClick={() => window.location.href = '/admin/approvals'}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
-        >
-          <Shield className="h-4 w-4" />
-          Pending Approvals
-        </Button>
       </div>
 
       {/* Admin Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card className="border-l-4 border-l-blue-500 hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <span className="rounded-lg bg-blue-100 p-1.5"><Users className="h-4 w-4 text-blue-700" /></span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{users?.length || 0}</div>
             <p className="text-xs text-muted-foreground">
-              {users?.filter(u => u.status === 'active').length || 0} active users
+              {users?.filter(u => u.status === 'active').length || 0} active · {(users?.filter(u => u.status === 'suspended').length || 0)} suspended
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-amber-500 hover:shadow-md transition-shadow cursor-pointer" onClick={() => window.location.href = '/admin/approvals'}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+            <span className="rounded-lg bg-amber-100 p-1.5"><Shield className="h-4 w-4 text-amber-700" /></span>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{pendingApprovals?.length || 0}</div>
+            <p className="text-xs text-amber-600 font-medium">Click to review deposits & transfers →</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-emerald-500 hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Transactions</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+            <span className="rounded-lg bg-emerald-100 p-1.5"><CreditCard className="h-4 w-4 text-emerald-700" /></span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{transactions?.length || 0}</div>
@@ -356,10 +491,10 @@ export default function Admin() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-indigo-500 hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Wire Transfers</CardTitle>
-            <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
+            <span className="rounded-lg bg-indigo-100 p-1.5"><ArrowLeftRight className="h-4 w-4 text-indigo-700" /></span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{wireTransfers?.length || 0}</div>
@@ -369,16 +504,27 @@ export default function Admin() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Crypto Transactions</CardTitle>
-            <Bitcoin className="h-4 w-4 text-muted-foreground" />
+            <span className="rounded-lg bg-orange-100 p-1.5"><Bitcoin className="h-4 w-4 text-orange-700" /></span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{cryptoTransactions?.length || 0}</div>
             <p className="text-xs text-muted-foreground">
-              {cryptoTransactions?.filter(c => c.status === 'pending').length || 0} pending
+              {cryptoTransactions?.filter(c => c.status === 'pending' || c.status === 'pending_approval').length || 0} pending
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-slate-500 hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">System Settings</CardTitle>
+            <span className="rounded-lg bg-slate-200 p-1.5"><Settings className="h-4 w-4 text-slate-700" /></span>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{systemSettings?.length || 0}</div>
+            <p className="text-xs text-muted-foreground">Configurable platform parameters</p>
           </CardContent>
         </Card>
       </div>
@@ -389,6 +535,7 @@ export default function Admin() {
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="wire-transfers">Wire Transfers</TabsTrigger>
           <TabsTrigger value="crypto">Crypto Transactions</TabsTrigger>
+          <TabsTrigger value="receiving-wallets">Receiving Wallets</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="logs">Admin Logs</TabsTrigger>
         </TabsList>
@@ -479,6 +626,33 @@ export default function Admin() {
                               <Settings className="h-4 w-4 mr-1" />
                               Cards
                             </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setAdjustTargetUser(user);
+                                setAdjustAccountId("");
+                                setAdjustAmount("");
+                                setAdjustDescription("");
+                                setAdjustModalOpen(true);
+                              }}
+                            >
+                              <DollarSign className="h-4 w-4 mr-1" />
+                              Balance
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className={user.status === 'suspended' ? "text-green-700 border-green-300 hover:bg-green-50" : "text-red-700 border-red-300 hover:bg-red-50"}
+                              disabled={toggleUserStatusMutation.isPending}
+                              onClick={() => toggleUserStatusMutation.mutate({
+                                userId: user.id,
+                                status: user.status === 'suspended' ? 'active' : 'suspended',
+                              })}
+                            >
+                              <Ban className="h-4 w-4 mr-1" />
+                              {user.status === 'suspended' ? 'Activate' : 'Suspend'}
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -515,7 +689,7 @@ export default function Admin() {
                       <TableCell className="capitalize">{transaction.type.replace('_', ' ')}</TableCell>
                       <TableCell>{formatCurrency(transaction.amount)}</TableCell>
                       <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                      <TableCell>{formatDate(transaction.createdAt)}</TableCell>
+                      <TableCell>{formatDate(transaction.createdAt as Date)}</TableCell>
                       <TableCell className="max-w-xs truncate">{transaction.description}</TableCell>
                     </TableRow>
                   ))}
@@ -549,12 +723,12 @@ export default function Admin() {
                   {wireTransfers?.slice(0, 20).map((wireTransfer) => (
                     <TableRow key={wireTransfer.id}>
                       <TableCell className="font-mono">{wireTransfer.id}</TableCell>
-                      <TableCell className="capitalize">{wireTransfer.wireType}</TableCell>
+                      <TableCell className="capitalize">{wireTransfer.isInternational ? "international" : "domestic"}</TableCell>
                       <TableCell>{formatCurrency(wireTransfer.amount)}</TableCell>
                       <TableCell>{wireTransfer.recipientName}</TableCell>
                       <TableCell>{getStatusBadge(wireTransfer.status)}</TableCell>
                       <TableCell>
-                        {wireTransfer.feePaymentStatus === 'confirmed' ? (
+                        {wireTransfer.feePaymentConfirmed ? (
                           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                             Fee Confirmed
                           </Badge>
@@ -564,10 +738,10 @@ export default function Admin() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{formatDate(wireTransfer.createdAt)}</TableCell>
+                      <TableCell>{formatDate(wireTransfer.createdAt as Date)}</TableCell>
                       <TableCell>
                         <div className="flex space-x-2">
-                          {wireTransfer.feePaymentStatus === 'pending' && (
+                          {!wireTransfer.feePaymentConfirmed && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -578,7 +752,7 @@ export default function Admin() {
                               Confirm Fee
                             </Button>
                           )}
-                          {wireTransfer.feePaymentStatus === 'confirmed' && wireTransfer.status === 'fee_confirmed' && (
+                          {wireTransfer.feePaymentConfirmed && wireTransfer.status === 'fee_confirmed' && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -624,24 +798,99 @@ export default function Admin() {
                     <TableHead>USD Value</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead>Receipt</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {cryptoTransactions?.slice(0, 20).map((transaction) => (
                     <TableRow key={transaction.id}>
                       <TableCell className="font-mono">{transaction.id}</TableCell>
-                      <TableCell className="capitalize">{transaction.transactionType}</TableCell>
+                      <TableCell className="capitalize">{transaction.type}</TableCell>
                       <TableCell>{transaction.cryptocurrency}</TableCell>
                       <TableCell className="font-mono">
-                        {parseFloat(transaction.cryptoAmount).toFixed(8)}
+                        {parseFloat(transaction.amount).toFixed(8)}
                       </TableCell>
-                      <TableCell>{formatCurrency(transaction.usdAmount)}</TableCell>
+                      <TableCell>{formatCurrency(transaction.amount)}</TableCell>
                       <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                      <TableCell>{formatDate(transaction.createdAt)}</TableCell>
+                      <TableCell>{formatDate(transaction.createdAt as Date)}</TableCell>
+                      <TableCell>
+                        {transaction.type === "deposit" && transaction.receiptFileName ? (
+                          <a
+                            href={`/api/crypto/transactions/${transaction.id}/receipt`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-blue-600 hover:underline font-medium"
+                          >
+                            View
+                          </a>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="receiving-wallets" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Platform Receiving Wallets</CardTitle>
+              <CardDescription>
+                Set the wallet address and network users must send crypto deposits to, per coin. Applies to all users immediately. Deposits still credit each user's own wallet balance after approval.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {receivingWalletsAdmin?.map((item: any) => {
+                const draft = receivingDrafts[item.cryptocurrency];
+                const address = draft?.address ?? item.address ?? "";
+                const network = draft?.network ?? item.network;
+                return (
+                  <div key={item.cryptocurrency} className="grid gap-3 border rounded-lg p-4 md:grid-cols-[170px_1fr_220px_auto] md:items-end">
+                    <div>
+                      <div className="font-semibold">{item.cryptocurrency}</div>
+                      <div className="text-xs text-gray-500 break-all">
+                        Current: {item.address ? `${item.address} (${item.network})` : "Not set — users use their own wallet address"}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm text-gray-600">Receiving Address</label>
+                      <Input
+                        value={address}
+                        onChange={(e) => setReceivingDrafts(prev => ({ ...prev, [item.cryptocurrency]: { address: e.target.value, network } }))}
+                        placeholder={`Enter ${item.cryptocurrency} wallet address`}
+                        className="font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm text-gray-600">Network</label>
+                      <Select value={network} onValueChange={(v) => setReceivingDrafts(prev => ({ ...prev, [item.cryptocurrency]: { address, network: v } }))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(item.networks || []).map((n: string) => (
+                            <SelectItem key={n} value={n}>{n}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button
+                      size="sm"
+                      disabled={!address.trim() || updateReceivingWalletMutation.isPending}
+                      onClick={() => updateReceivingWalletMutation.mutate({ cryptocurrency: item.cryptocurrency, address: address.trim(), network })}
+                    >
+                      Save
+                    </Button>
+                  </div>
+                );
+              })}
+              {!receivingWalletsAdmin && (
+                <p className="text-sm text-gray-500">Loading receiving wallets…</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -672,9 +921,9 @@ export default function Admin() {
                     <TableRow key={log.id}>
                       <TableCell>Admin #{log.adminUserId}</TableCell>
                       <TableCell className="capitalize">{log.action.replace('_', ' ')}</TableCell>
-                      <TableCell className="capitalize">{log.entityType.replace('_', ' ')}</TableCell>
-                      <TableCell>{log.targetUserId ? `User #${log.targetUserId}` : `${log.entityType} #${log.entityId}`}</TableCell>
-                      <TableCell>{formatDate(log.createdAt)}</TableCell>
+                      <TableCell className="capitalize">{(log.targetTable ?? "").replace('_', ' ')}</TableCell>
+                      <TableCell>{log.targetUserId ? `User #${log.targetUserId}` : `${log.targetTable} #${log.targetRecordId}`}</TableCell>
+                      <TableCell>{formatDate(log.createdAt as Date)}</TableCell>
                       <TableCell className="font-mono">{log.ipAddress || 'N/A'}</TableCell>
                     </TableRow>
                   ))}
@@ -687,8 +936,16 @@ export default function Admin() {
         <TabsContent value="settings" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>System Settings</CardTitle>
-              <CardDescription>Manage system-wide settings including fees and limits</CardDescription>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <CardTitle>System Settings</CardTitle>
+                  <CardDescription>All platform parameters — fees, limits, crypto receiving wallets and more. Changes take effect immediately.</CardDescription>
+                </div>
+                <Button size="sm" onClick={() => setCreateSettingOpen(true)}>
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add Setting
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {settingsLoading ? (
@@ -699,7 +956,7 @@ export default function Admin() {
                     <TableRow>
                       <TableHead>Setting</TableHead>
                       <TableHead>Current Value</TableHead>
-                      <TableHead>Type</TableHead>
+                      <TableHead>Category</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
@@ -708,23 +965,23 @@ export default function Admin() {
                     {systemSettings?.map((setting) => (
                       <TableRow key={setting.id}>
                         <TableCell>
-                          <div className="font-medium">{setting.settingKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+                          <div className="font-medium">{setting.key.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}</div>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            {setting.settingType === 'decimal' && (
+                            {setting.category === 'decimal' && (
                               <span className="font-semibold text-green-600">
-                                ${parseFloat(setting.settingValue).toFixed(2)}
+                                ${parseFloat(setting.value).toFixed(2)}
                               </span>
                             )}
-                            {setting.settingType !== 'decimal' && (
-                              <span className="font-semibold">{setting.settingValue}</span>
+                            {setting.category !== 'decimal' && (
+                              <span className="font-semibold break-all">{setting.value}</span>
                             )}
                           </div>
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="capitalize">
-                            {setting.settingType}
+                            {setting.category}
                           </Badge>
                         </TableCell>
                         <TableCell className="max-w-xs">
@@ -1071,25 +1328,25 @@ export default function Admin() {
           <DialogHeader>
             <DialogTitle>Edit System Setting</DialogTitle>
             <DialogDescription>
-              Update the value for {selectedSetting?.settingKey?.replace(/_/g, ' ')}
+              Update the value for {selectedSetting?.key?.replace(/_/g, ' ')}
             </DialogDescription>
           </DialogHeader>
           <Form {...settingForm}>
             <form onSubmit={settingForm.handleSubmit(onSettingSubmit)} className="space-y-4">
               <FormField
                 control={settingForm.control}
-                name="settingValue"
+                name="value"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Value {selectedSetting?.settingType === 'decimal' && '(USD)'}
+                      Value {selectedSetting?.category === 'decimal' && '(USD)'}
                     </FormLabel>
                     <FormControl>
                       <Input 
-                        type={selectedSetting?.settingType === 'decimal' ? 'number' : 'text'}
-                        step={selectedSetting?.settingType === 'decimal' ? '0.01' : undefined}
-                        min={selectedSetting?.settingType === 'decimal' ? '0' : undefined}
-                        placeholder={selectedSetting?.settingType === 'decimal' ? 'Enter amount' : 'Enter value'}
+                        type={selectedSetting?.category === 'decimal' ? 'number' : 'text'}
+                        step={selectedSetting?.category === 'decimal' ? '0.01' : undefined}
+                        min={selectedSetting?.category === 'decimal' ? '0' : undefined}
+                        placeholder={selectedSetting?.category === 'decimal' ? 'Enter amount' : 'Enter value'}
                         {...field} 
                       />
                     </FormControl>
@@ -1122,6 +1379,128 @@ export default function Admin() {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Balance Adjustment Modal */}
+      <Dialog open={adjustModalOpen} onOpenChange={setAdjustModalOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Adjust Balance — {adjustTargetUser ? `${adjustTargetUser.firstName} ${adjustTargetUser.lastName}` : ""}</DialogTitle>
+            <DialogDescription>
+              Credit (positive amount) or debit (negative amount) one of this user's accounts. Recorded in transactions and the admin audit log.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Account</label>
+              <Select value={adjustAccountId || undefined} onValueChange={setAdjustAccountId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select account" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(adjustAccounts || []).map((acc: any) => (
+                    <SelectItem key={acc.id} value={String(acc.id)}>
+                      {acc.accountName} ({acc.accountNumber}) — {formatCurrency(acc.balance)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {adjustModalOpen && adjustAccounts && adjustAccounts.length === 0 && (
+                <p className="text-sm text-gray-500 mt-1">This user has no accounts.</p>
+              )}
+            </div>
+            <div>
+              <label className="text-sm font-medium">Amount (USD)</label>
+              <Input
+                type="number"
+                step="0.01"
+                placeholder="e.g. 100.00 to credit, -50.00 to debit"
+                value={adjustAmount}
+                onChange={(e) => setAdjustAmount(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Description</label>
+              <Input
+                placeholder="Reason for adjustment"
+                value={adjustDescription}
+                onChange={(e) => setAdjustDescription(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button type="button" variant="outline" onClick={() => setAdjustModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!adjustAccountId || !adjustAmount || adjustBalanceMutation.isPending}
+                onClick={() => adjustBalanceMutation.mutate()}
+              >
+                {adjustBalanceMutation.isPending ? "Applying..." : "Apply Adjustment"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Setting Modal */}
+      <Dialog open={createSettingOpen} onOpenChange={setCreateSettingOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add System Setting</DialogTitle>
+            <DialogDescription>Create a new platform parameter. Takes effect immediately.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Key</label>
+              <Input
+                placeholder="e.g. daily_transfer_limit"
+                value={newSetting.key}
+                onChange={(e) => setNewSetting({ ...newSetting, key: e.target.value })}
+                className="font-mono"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Value</label>
+              <Input
+                placeholder="Setting value"
+                value={newSetting.value}
+                onChange={(e) => setNewSetting({ ...newSetting, value: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Category</label>
+              <Select value={newSetting.category} onValueChange={(v) => setNewSetting({ ...newSetting, category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="general">General</SelectItem>
+                  <SelectItem value="fees">Fees</SelectItem>
+                  <SelectItem value="limits">Limits</SelectItem>
+                  <SelectItem value="crypto">Crypto</SelectItem>
+                  <SelectItem value="security">Security</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Description</label>
+              <Input
+                placeholder="What does this setting control?"
+                value={newSetting.description}
+                onChange={(e) => setNewSetting({ ...newSetting, description: e.target.value })}
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button type="button" variant="outline" onClick={() => setCreateSettingOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!newSetting.key.trim() || !newSetting.value.trim() || createSettingMutation.isPending}
+                onClick={() => createSettingMutation.mutate()}
+              >
+                {createSettingMutation.isPending ? "Creating..." : "Create Setting"}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

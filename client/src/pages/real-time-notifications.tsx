@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bell, Smartphone, Mail, MessageSquare, CreditCard, AlertTriangle, CheckCircle, Clock, Settings, Volume2, VolumeX, Eye, EyeOff } from "lucide-react";
+import { Bell, Smartphone, Mail, MessageSquare, CreditCard, AlertTriangle, CheckCircle, Clock, Settings, Volume2, VolumeX, Eye } from "lucide-react";
 
 interface Notification {
   id: string;

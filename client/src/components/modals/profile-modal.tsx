@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,8 +36,8 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const profileForm = useForm<ProfileUpdateData>({
-    resolver: zodResolver(profileUpdateSchema),
+  const profileForm = useForm<ProfileUpdateData, any, ProfileUpdateData>({
+    resolver: zodResolver(profileUpdateSchema) as any,
     defaultValues: {
       firstName: user?.firstName || "",
       lastName: user?.lastName || "",
@@ -47,8 +47,8 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     },
   });
 
-  const passwordForm = useForm<PasswordUpdateData>({
-    resolver: zodResolver(passwordUpdateSchema),
+  const passwordForm = useForm<PasswordUpdateData & { confirmPassword: string }, any, PasswordUpdateData & { confirmPassword: string }>({
+    resolver: zodResolver(passwordUpdateSchema) as any,
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -102,8 +102,18 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
     profileMutation.mutate(data);
   };
 
-  const onPasswordSubmit = (data: PasswordUpdateData) => {
-    passwordMutation.mutate(data);
+  const onPasswordSubmit = (data: PasswordUpdateData & { confirmPassword: string }) => {
+    if (data.confirmPassword !== data.newPassword) {
+      toast({
+        title: "Passwords Do Not Match",
+        description: "New password and confirmation do not match.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const { confirmPassword, ...rest } = data;
+    void confirmPassword;
+    passwordMutation.mutate(rest);
   };
 
   if (!user) return null;
@@ -178,7 +188,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     <FormItem>
                       <FormLabel>Phone</FormLabel>
                       <FormControl>
-                        <Input {...field} type="tel" />
+                        <Input {...field} value={field.value ?? ""} type="tel" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -192,7 +202,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                     <FormItem>
                       <FormLabel>Address</FormLabel>
                       <FormControl>
-                        <Textarea {...field} rows={3} />
+                        <Textarea {...field} value={field.value ?? ""} rows={3} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -277,7 +287,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   </p>
                 </div>
                 <Switch
-                  checked={user.twoFactorEnabled}
+                  checked={!!user.twoFactorEnabled}
                   disabled={!user.phone}
                 />
               </div>

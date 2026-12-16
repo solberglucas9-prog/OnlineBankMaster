@@ -3,22 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+
 import { Navigation } from "@/components/layout/navigation";
 import { DomesticWireModal } from "@/components/modals/domestic-wire-modal";
 import { InternationalWireModal } from "@/components/modals/international-wire-modal";
 import { formatCurrency, formatDate } from "@/lib/auth";
-import { 
-  Globe, 
-  MapPin, 
-  Clock, 
-  DollarSign, 
-  CheckCircle, 
-  AlertCircle, 
-  Loader2,
-  Send,
-  Building
-} from "lucide-react";
+import { Globe, MapPin, Clock, CheckCircle, AlertCircle, Loader2, Send, Building } from "lucide-react";
 import type { WireTransfer } from "@shared/schema";
 
 export default function WireTransfers() {
@@ -190,13 +180,13 @@ export default function WireTransfers() {
                       <div className="flex-1">
                         <div className="flex items-center space-x-3 mb-2">
                           <div className="flex items-center space-x-2">
-                            {wire.wireType === "international" ? (
+                            {wire.isInternational ? (
                               <Globe className="h-4 w-4 text-green-600" />
                             ) : (
                               <MapPin className="h-4 w-4 text-blue-600" />
                             )}
                             <span className="font-medium text-sm text-gray-900">
-                              {wire.wireType === "international" ? "International" : "Domestic"} Wire Transfer
+                              {wire.isInternational ? "International" : "Domestic"} Wire Transfer
                             </span>
                           </div>
                           <Badge className={getStatusColor(wire.status)}>
@@ -209,32 +199,23 @@ export default function WireTransfers() {
                           <div>
                             <span className="text-gray-600">Recipient:</span>
                             <div className="font-medium">{wire.recipientName}</div>
-                            <div className="text-gray-500">{wire.recipientBankName}</div>
+                            <div className="text-gray-500">{wire.recipientBank}</div>
                           </div>
                           
                           <div>
                             <span className="text-gray-600">Amount:</span>
                             <div className="font-medium">
-                              {formatCurrency(wire.wireAmount)} {wire.currency}
-                              {wire.currency !== "USD" && wire.exchangeRate && (
-                                <div className="text-xs text-gray-500">
-                                  Rate: {parseFloat(wire.exchangeRate).toFixed(4)}
-                                </div>
-                              )}
+                              {formatCurrency(wire.amount)} USD
                             </div>
                             <div className="text-gray-500">
-                              Fee: {formatCurrency(wire.fee)}
+                              Fee: {formatCurrency(wire.fee ?? "0")}
                             </div>
                           </div>
                           
                           <div>
                             <span className="text-gray-600">Date:</span>
-                            <div className="font-medium">{formatDate(wire.createdAt)}</div>
-                            {wire.estimatedArrival && (
-                              <div className="text-gray-500 text-xs">
-                                Est. arrival: {formatDate(wire.estimatedArrival)}
-                              </div>
-                            )}
+                            <div className="font-medium">{formatDate(wire.createdAt as Date)}</div>
+
                           </div>
                         </div>
 

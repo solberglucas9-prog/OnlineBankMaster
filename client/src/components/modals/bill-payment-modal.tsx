@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,21 +40,21 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: accounts = [] } = useQuery({
+  const { data: accounts = [] } = useQuery<any>({
     queryKey: ["/api/accounts"],
   });
 
-  const { data: payees = [] } = useQuery({
+  const { data: payees = [] } = useQuery<any>({
     queryKey: ["/api/payees"],
   });
 
-  const form = useForm<BillPaymentData>({
-    resolver: zodResolver(billPaymentSchema),
+  const form = useForm<BillPaymentData, any, BillPaymentData>({
+    resolver: zodResolver(billPaymentSchema) as any,
     defaultValues: {
       payeeId: 0,
       fromAccountId: 0,
       amount: "",
-      scheduledDate: new Date().toISOString().split('T')[0],
+      dueDate: new Date().toISOString().split('T')[0],
     },
   });
 
@@ -87,7 +87,7 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
   };
 
   const fromAccountId = form.watch("fromAccountId");
-  const selectedFromAccount = accounts.find(account => account.id === fromAccountId);
+  const selectedFromAccount = accounts.find((account: any) => account.id === fromAccountId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -103,7 +103,7 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
             <div>
               <h4 className="font-medium text-gray-900 mb-2">Saved Payees</h4>
               <div className="space-y-2 max-h-32 overflow-y-auto">
-                {payees.slice(0, 3).map((payee) => (
+                {payees.slice(0, 3).map((payee: any) => (
                   <Card 
                     key={payee.id} 
                     className="cursor-pointer hover:bg-gray-50 transition-colors"
@@ -114,7 +114,7 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
                         <div>
                           <p className="font-medium text-gray-900">{payee.name}</p>
                           <p className="text-sm text-gray-500">
-                            {payee.category} {payee.accountNumber && `• ${payee.accountNumber}`}
+                            {payee.payeeType} {payee.accountNumber && `• ${payee.accountNumber}`}
                           </p>
                         </div>
                       </div>
@@ -140,9 +140,9 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {payees.map((payee) => (
+                        {payees.map((payee: any) => (
                           <SelectItem key={payee.id} value={payee.id.toString()}>
-                            {payee.name} ({payee.category})
+                            {payee.name} ({payee.payeeType})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -165,7 +165,7 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {accounts.map((account) => (
+                        {accounts.map((account: any) => (
                           <SelectItem key={account.id} value={account.id.toString()}>
                             {account.accountName} - {formatCurrency(account.balance)}
                           </SelectItem>
@@ -207,7 +207,7 @@ export function BillPaymentModal({ open, onOpenChange }: BillPaymentModalProps) 
 
               <FormField
                 control={form.control}
-                name="scheduledDate"
+                name="dueDate"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700">Payment Date</FormLabel>

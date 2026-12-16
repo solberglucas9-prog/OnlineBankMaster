@@ -1,18 +1,18 @@
-import { useState } from "react";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { zelleDepositSchema, type ZelleDepositData } from "@shared/schema";
-import { Smartphone, Mail, AlertCircle, CheckCircle } from "lucide-react";
+import { Smartphone, Mail, AlertCircle } from "lucide-react";
 
 interface ZelleDepositModalProps {
   isOpen: boolean;
@@ -24,17 +24,17 @@ export function ZelleDepositModal({ isOpen, onClose }: ZelleDepositModalProps) {
   const queryClient = useQueryClient();
 
   // Fetch user accounts
-  const { data: accounts } = useQuery({
+  const { data: accounts } = useQuery<any>({
     queryKey: ["/api/accounts"],
   });
 
   // Fetch Zelle provider information
-  const { data: zelleProvider } = useQuery({
+  const { data: zelleProvider } = useQuery<any>({
     queryKey: ["/api/payment-providers/zelle"],
   });
 
   const form = useForm<ZelleDepositData>({
-    resolver: zodResolver(zelleDepositSchema),
+    resolver: zodResolver(zelleDepositSchema) as any,
     defaultValues: {
       accountId: 0,
       amount: "",

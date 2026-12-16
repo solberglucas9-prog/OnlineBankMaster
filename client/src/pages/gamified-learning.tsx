@@ -18,19 +18,19 @@ export default function GamifiedLearningPage() {
   const [selectedTutorial, setSelectedTutorial] = useState<any>(null);
 
   // Fetch user progress
-  const { data: userProgress, isLoading } = useQuery({
+  const { data: userProgress, isLoading } = useQuery<any>({
     queryKey: ["/api/gamified/progress"],
     enabled: !!user,
   });
 
   // Fetch available tutorials
-  const { data: tutorials } = useQuery({
+  const { data: tutorials } = useQuery<any>({
     queryKey: ["/api/gamified/tutorials"],
     enabled: !!user,
   });
 
   // Fetch leaderboard
-  const { data: leaderboard } = useQuery({
+  const { data: leaderboard } = useQuery<any>({
     queryKey: ["/api/gamified/leaderboard"],
     enabled: !!user,
   });
@@ -54,7 +54,7 @@ export default function GamifiedLearningPage() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/login";
         }, 500);
         return;
       }
@@ -65,14 +65,15 @@ export default function GamifiedLearningPage() {
   // Complete tutorial
   const completeTutorialMutation = useMutation({
     mutationFn: async (data: { tutorialId: number; score: number }) => {
-      return await apiRequest(`/api/gamified/tutorials/${data.tutorialId}/complete`, {
+      const res = await apiRequest(`/api/gamified/tutorials/${data.tutorialId}/complete`, {
         method: "POST",
         body: JSON.stringify({ score: data.score }),
       });
+      return res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gamified/progress"] });
-      toast({ title: `Tutorial completed! You earned ${data.pointsEarned} points!` });
+      toast({ title: `Tutorial completed! You earned ${data?.pointsEarned ?? 0} points!` });
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -82,7 +83,7 @@ export default function GamifiedLearningPage() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/login";
         }, 500);
         return;
       }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Navigation } from "@/components/layout/navigation";
@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+
 import { Progress } from "@/components/ui/progress";
 import { 
   BarChart, 
@@ -25,23 +25,7 @@ import {
   Area,
   AreaChart
 } from "recharts";
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  DollarSign, 
-  CreditCard, 
-  PieChart as PieChartIcon,
-  BarChart3,
-  Calendar,
-  Download,
-  Filter,
-  Zap,
-  Target,
-  AlertCircle,
-  CheckCircle,
-  ArrowUp,
-  ArrowDown
-} from "lucide-react";
+import { TrendingUp, DollarSign, CreditCard, PieChart as PieChartIcon, BarChart3, Download, Zap, Target, AlertCircle, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
 
@@ -49,11 +33,6 @@ export default function AdvancedAnalytics() {
   const { user } = useAuth();
   const [timeRange, setTimeRange] = useState("6m");
   const [selectedMetric, setSelectedMetric] = useState("spending");
-
-  const { data: analyticsData } = useQuery({
-    queryKey: ["/api/analytics", timeRange],
-    enabled: !!user,
-  });
 
   // Mock data - replace with real API data
   const mockData = {

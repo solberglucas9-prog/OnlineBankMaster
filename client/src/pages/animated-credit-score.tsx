@@ -8,18 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  Award,
-  Target,
-  Zap,
-  CheckCircle,
-  AlertTriangle,
-  Star,
-  Shield,
-  Sparkles
-} from "lucide-react";
+import { TrendingUp, TrendingDown, Award, Target, Zap, CheckCircle, AlertTriangle, Star } from "lucide-react";
 
 interface CreditScoreData {
   currentScore: number;
@@ -110,7 +99,7 @@ export default function AnimatedCreditScore() {
     ]
   };
 
-  const { data: creditData = mockCreditData } = useQuery({
+  const { data: creditData = mockCreditData } = useQuery<any>({
     queryKey: ["/api/credit-score"],
     enabled: !!user,
   });
@@ -316,7 +305,7 @@ export default function AnimatedCreditScore() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {creditData.achievements.map((achievement, index) => (
+                {creditData.achievements.map((achievement: any, index: number) => (
                   <motion.div
                     key={index}
                     className={`p-3 rounded-lg border-2 transition-all duration-300 ${
@@ -381,13 +370,13 @@ export default function AnimatedCreditScore() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                       >
-                        <div className={`text-2xl font-bold mb-2 ${getFactorColor(value).split(' ')[0]}`}>
-                          {value}%
+                        <div className={`text-2xl font-bold mb-2 ${getFactorColor(value as number).split(' ')[0]}`}>
+                          {String(value)}%
                         </div>
                         <div className="text-sm font-medium text-gray-900 capitalize mb-2">
                           {factor.replace(/([A-Z])/g, ' $1').trim()}
                         </div>
-                        <Progress value={value} className="h-2" />
+                        <Progress value={value as number} className="h-2" />
                         
                         {selectedFactor === factor && (
                           <motion.div
@@ -413,7 +402,7 @@ export default function AnimatedCreditScore() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {creditData.recommendations.map((rec, index) => (
+                  {creditData.recommendations.map((rec: any, index: number) => (
                     <motion.div
                       key={index}
                       className="flex items-start space-x-3 p-4 rounded-lg bg-gray-50"

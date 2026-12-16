@@ -32,7 +32,7 @@ export default function InvestmentsPage() {
   const [addInvestmentOpen, setAddInvestmentOpen] = useState(false);
 
   const form = useForm<z.infer<typeof investmentSchema>>({
-    resolver: zodResolver(investmentSchema),
+    resolver: zodResolver(investmentSchema) as any,
     defaultValues: {
       symbol: "",
       name: "",
@@ -43,19 +43,19 @@ export default function InvestmentsPage() {
   });
 
   // Fetch portfolio data
-  const { data: portfolio, isLoading } = useQuery({
+  const { data: portfolio, isLoading } = useQuery<any>({
     queryKey: ["/api/investments/portfolio"],
     enabled: !!user,
   });
 
   // Fetch portfolio history
-  const { data: portfolioHistory } = useQuery({
+  const { data: portfolioHistory } = useQuery<any>({
     queryKey: ["/api/investments/history"],
     enabled: !!user,
   });
 
   // Fetch market trends
-  const { data: marketTrends } = useQuery({
+  const { data: marketTrends } = useQuery<any>({
     queryKey: ["/api/investments/market-trends"],
     enabled: !!user,
   });

@@ -1,3 +1,4 @@
+import { Component, Suspense, lazy, type ReactNode } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -9,59 +10,105 @@ import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import Dashboard from "@/pages/dashboard";
-import Accounts from "@/pages/accounts";
-import Transfers from "@/pages/transfers";
-import Bills from "@/pages/bills";
-import Statements from "@/pages/statements";
-import WireTransfers from "@/pages/wire-transfers";
-import Crypto from "@/pages/crypto";
-import Cards from "@/pages/cards";
-import Admin from "@/pages/admin";
-import AdminApprovals from "@/pages/admin-approvals";
-import LoanManagement from "@/pages/loan-management";
-import InvestmentPortfolio from "@/pages/investment-portfolio";
-import AnalyticsDashboard from "@/pages/analytics-dashboard";
-import CryptoPortfolio from "@/pages/crypto-portfolio";
-import AIFinancialCoach from "@/pages/ai-financial-coach";
-import InternationalTransfers from "@/pages/international-transfers";
-import FeatureOverview from "@/pages/feature-overview";
-import KYCVerificationPage from "@/pages/kyc-verification";
-import PersonalBanking from "@/pages/products/personal";
-import BusinessBanking from "@/pages/products/business";
-import CreditCards from "@/pages/products/cards";
-import Investments from "@/pages/products/investments";
-import About from "@/pages/company/about";
-import Careers from "@/pages/company/careers";
-import Press from "@/pages/company/press";
-import Blog from "@/pages/company/blog";
-import Contact from "@/pages/support/contact";
-import Privacy from "@/pages/support/privacy";
-import Security from "@/pages/support/security";
+const Accounts = lazyPage(() => import("@/pages/accounts"));
+const Transfers = lazyPage(() => import("@/pages/transfers"));
+const Bills = lazyPage(() => import("@/pages/bills"));
+const Statements = lazyPage(() => import("@/pages/statements"));
+const WireTransfers = lazyPage(() => import("@/pages/wire-transfers"));
+const Crypto = lazyPage(() => import("@/pages/crypto"));
+const Cards = lazyPage(() => import("@/pages/cards"));
+const Admin = lazyPage(() => import("@/pages/admin"));
+const AdminApprovals = lazyPage(() => import("@/pages/admin-approvals"));
+const LoanManagement = lazyPage(() => import("@/pages/loan-management"));
+const InvestmentPortfolio = lazyPage(() => import("@/pages/investment-portfolio"));
+const AnalyticsDashboard = lazyPage(() => import("@/pages/analytics-dashboard"));
+const CryptoPortfolio = lazyPage(() => import("@/pages/crypto-portfolio"));
+const AIFinancialCoach = lazyPage(() => import("@/pages/ai-financial-coach"));
+const InternationalTransfers = lazyPage(() => import("@/pages/international-transfers"));
+const FeatureOverview = lazyPage(() => import("@/pages/feature-overview"));
+const KYCVerificationPage = lazyPage(() => import("@/pages/kyc-verification"));
+const PersonalBanking = lazyPage(() => import("@/pages/products/personal"));
+const BusinessBanking = lazyPage(() => import("@/pages/products/business"));
+const CreditCards = lazyPage(() => import("@/pages/products/cards"));
+const Investments = lazyPage(() => import("@/pages/products/investments"));
+const About = lazyPage(() => import("@/pages/company/about"));
+const Careers = lazyPage(() => import("@/pages/company/careers"));
+const Press = lazyPage(() => import("@/pages/company/press"));
+const Blog = lazyPage(() => import("@/pages/company/blog"));
+const Contact = lazyPage(() => import("@/pages/support/contact"));
+const Privacy = lazyPage(() => import("@/pages/support/privacy"));
+const Security = lazyPage(() => import("@/pages/support/security"));
 // Advanced Feature Pages
-import SecurityPage from "@/pages/security";
-import FinancialHealthPage from "@/pages/financial-health";
-import LoansPage from "@/pages/loans";
-import CreditCardsAdvanced from "@/pages/credit-cards";
-import InvestmentsAdvanced from "@/pages/investments";
-import GoalsPage from "@/pages/goals";
-import GamifiedLearningPage from "@/pages/gamified-learning";
+const SecurityPage = lazyPage(() => import("@/pages/security"));
+const FinancialHealthPage = lazyPage(() => import("@/pages/financial-health"));
+const LoansPage = lazyPage(() => import("@/pages/loans"));
+const CreditCardsAdvanced = lazyPage(() => import("@/pages/credit-cards"));
+const InvestmentsAdvanced = lazyPage(() => import("@/pages/investments"));
+const GoalsPage = lazyPage(() => import("@/pages/goals"));
+const GamifiedLearningPage = lazyPage(() => import("@/pages/gamified-learning"));
 // New Advanced Features
-import AdvancedAnalytics from "@/pages/advanced-analytics";
-import AnimatedCreditScore from "@/pages/animated-credit-score";
-import SocialSharing from "@/pages/social-sharing";
-import EnhancedInvestmentPortfolio from "@/pages/enhanced-investment-portfolio";
-import EnhancedLoanManagement from "@/pages/enhanced-loan-management";
+const AdvancedAnalytics = lazyPage(() => import("@/pages/advanced-analytics"));
+const AnimatedCreditScore = lazyPage(() => import("@/pages/animated-credit-score"));
+const SocialSharing = lazyPage(() => import("@/pages/social-sharing"));
+const EnhancedInvestmentPortfolio = lazyPage(() => import("@/pages/enhanced-investment-portfolio"));
+const EnhancedLoanManagement = lazyPage(() => import("@/pages/enhanced-loan-management"));
 // New Advanced Features
-import AIFinancialAdvisor from "@/pages/ai-financial-advisor";
-import SmartBudgeting from "@/pages/smart-budgeting";
-import AdvancedFraudDetection from "@/pages/advanced-fraud-detection";
-import RealTimeNotifications from "@/pages/real-time-notifications";
-import ExpenseTracking from "@/pages/expense-tracking";
-import SecurityDashboard from "@/pages/security-dashboard";
-import { ProfileModal } from "@/components/modals/profile-modal";
+const AIFinancialAdvisor = lazyPage(() => import("@/pages/ai-financial-advisor"));
+const SmartBudgeting = lazyPage(() => import("@/pages/smart-budgeting"));
+const AdvancedFraudDetection = lazyPage(() => import("@/pages/advanced-fraud-detection"));
+const RealTimeNotifications = lazyPage(() => import("@/pages/real-time-notifications"));
+const ExpenseTracking = lazyPage(() => import("@/pages/expense-tracking"));
+const SecurityDashboard = lazyPage(() => import("@/pages/security-dashboard"));
+
 import { LiveChat } from "@/components/chat/live-chat";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState } from "react";
+
+function lazyPage(loader: () => Promise<any>) {
+  return lazy(() => loader().then((m: any) => ({ default: m.default ?? Object.values(m)[0] })));
+}
+
+function PageFallback() {
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="space-y-4 w-full max-w-md px-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    </div>
+  );
+}
+
+class RouteErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error) {
+    console.error("[RouteErrorBoundary]", error);
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+          <div className="max-w-md w-full bg-white rounded-xl shadow p-8 text-center space-y-4">
+            <h1 className="text-xl font-bold text-gray-900">Something went wrong</h1>
+            <p className="text-sm text-gray-600">
+              This page hit an unexpected error. Your data is safe — try reloading.
+            </p>
+            <button
+              className="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium"
+              onClick={() => window.location.reload()}
+            >
+              Reload page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -86,7 +133,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -101,17 +148,17 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (isAuthenticated) {
-    return <Redirect to="/dashboard" />;
+    const u: any = (user as any)?.user ?? user;
+    const isAdmin = u?.role === "admin" || u?.role === "super_admin";
+    return <Redirect to={isAdmin ? "/admin" : "/dashboard"} />;
   }
 
   return <>{children}</>;
 }
 
 function Router() {
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-
   return (
-    <Switch>
+    <Suspense fallback={<PageFallback />}><Switch>
       {/* Public routes */}
       <Route path="/">
         <PublicRoute>
@@ -378,7 +425,7 @@ function Router() {
 
       {/* 404 fallback */}
       <Route component={NotFound} />
-    </Switch>
+    </Switch></Suspense>
   );
 }
 
@@ -387,7 +434,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <Router />
+        <RouteErrorBoundary><Router /></RouteErrorBoundary>
         <LiveChat />
       </TooltipProvider>
     </QueryClientProvider>

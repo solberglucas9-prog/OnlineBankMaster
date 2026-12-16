@@ -1,19 +1,6 @@
 import { ResponsiveLayout } from "@/components/ui/responsive-layout";
 import { FeatureCard } from "@/components/ui/feature-card";
-import { 
-  Home, 
-  Send, 
-  CreditCard, 
-  Globe, 
-  Shield, 
-  TrendingUp, 
-  BarChart3, 
-  Brain, 
-  Banknote, 
-  PiggyBank,
-  Smartphone,
-  FileText
-} from "lucide-react";
+import { Home, Send, CreditCard, Globe, Shield, TrendingUp, BarChart3, Brain, Banknote, PiggyBank, FileText } from "lucide-react";
 
 export default function FeatureOverview() {
   const bankingFeatures = [

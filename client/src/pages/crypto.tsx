@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Navigation } from "@/components/layout/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency } from "@/lib/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { cryptoDepositSchema, cryptoWithdrawalSchema, type CryptoDepositData, type CryptoWithdrawalData, type Account, type CryptoWallet, type CryptoTransaction } from "@shared/schema";
+import { cryptoDepositSchema, cryptoWithdrawalSchema, getCryptoNetwork, type CryptoDepositData, type CryptoWithdrawalData, type CryptoWallet, type CryptoTransaction } from "@shared/schema";
 import { Bitcoin, TrendingUp, TrendingDown, Wallet, ArrowUpCircle, ArrowDownCircle, RefreshCw, Plus } from "lucide-react";
 
 interface CryptoPrice {
@@ -25,6 +26,7 @@ interface CryptoPrice {
 
 export default function Crypto() {
   const [depositModalOpen, setDepositModalOpen] = useState(false);
+  const [depositReceipt, setDepositReceipt] = useState<File | null>(null);
   const [withdrawalModalOpen, setWithdrawalModalOpen] = useState(false);
   const [createWalletModalOpen, setCreateWalletModalOpen] = useState(false);
   const [selectedCrypto, setSelectedCrypto] = useState<string>("");
@@ -37,15 +39,20 @@ export default function Crypto() {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Fetch user accounts
-  const { data: accounts } = useQuery<Account[]>({
-    queryKey: ["/api/accounts"],
-  });
-
   // Fetch crypto wallets
   const { data: wallets } = useQuery<CryptoWallet[]>({
     queryKey: ["/api/crypto/wallets"],
   });
+
+  // Admin-configured platform receiving wallets (per coin/network).
+  // When set, these are the addresses users must send deposits to.
+  const { data: receivingWallets } = useQuery<any>({
+    queryKey: ["/api/crypto/receiving-wallets"],
+  });
+  const getSendAddress = (coin: string, fallback?: string) =>
+    receivingWallets?.[coin]?.address || fallback || "";
+  const getWalletNetwork = (coin: string, fallbackAddress?: string) =>
+    receivingWallets?.[coin]?.network || getCryptoNetwork(coin, getSendAddress(coin, fallbackAddress));
 
   // Fetch crypto transactions
   const { data: transactions } = useQuery<CryptoTransaction[]>({
@@ -53,7 +60,7 @@ export default function Crypto() {
   });
 
   const depositForm = useForm<CryptoDepositData>({
-    resolver: zodResolver(cryptoDepositSchema),
+    resolver: zodResolver(cryptoDepositSchema) as any,
     defaultValues: {
       usdAmount: "",
       cryptocurrency: "BTC",
@@ -61,8 +68,14 @@ export default function Crypto() {
     },
   });
 
+  // Destination (Capital Bankers) wallet for the cryptocurrency
+  // selected in the deposit form — the user sends crypto here from
+  // their external wallet.
+  const depositCrypto = depositForm.watch("cryptocurrency");
+  const destinationWallet = wallets?.find(w => w.cryptocurrency === depositCrypto);
+
   const withdrawalForm = useForm<CryptoWithdrawalData>({
-    resolver: zodResolver(cryptoWithdrawalSchema),
+    resolver: zodResolver(cryptoWithdrawalSchema) as any,
     defaultValues: {
       cryptoAmount: "",
       cryptocurrency: "BTC",
@@ -70,6 +83,23 @@ export default function Crypto() {
       notes: "",
     },
   });
+
+  // Estimated network fees (medium priority) per coin — mirrors the
+  // server-side estimates used to check withdrawal balances.
+  const ESTIMATED_NETWORK_FEES: Record<string, number> = {
+    BTC: 0.0003,
+    ETH: 0.005,
+    USDT: 0.005,
+    USDC: 0.005,
+    LTC: 0.002,
+  };
+  const withdrawCrypto = withdrawalForm.watch("cryptocurrency");
+  const withdrawWallet = wallets?.find(w => w.cryptocurrency === withdrawCrypto);
+  const withdrawBalance = withdrawWallet ? parseFloat(withdrawWallet.balance) : 0;
+  const withdrawFee = ESTIMATED_NETWORK_FEES[withdrawCrypto] ?? 0;
+  const maxWithdrawable = Math.max(0, withdrawBalance - withdrawFee);
+  const setWithdrawAmount = (amount: number) =>
+    withdrawalForm.setValue("cryptoAmount", amount.toFixed(8), { shouldValidate: true });
 
   // Create wallet mutation
   const createWalletMutation = useMutation({
@@ -93,20 +123,40 @@ export default function Crypto() {
     },
   });
 
-  // Deposit mutation
+  // Deposit mutation — funded from the user's external wallet,
+  // credited to their Capital Bankers wallet after admin approval
   const depositMutation = useMutation({
     mutationFn: async (data: CryptoDepositData) => {
-      return await apiRequest("POST", "/api/crypto/deposit", data);
+      if (depositReceipt) {
+        const fd = new FormData();
+        fd.append("cryptocurrency", data.cryptocurrency);
+        fd.append("usdAmount", data.usdAmount);
+        fd.append("walletAddress", data.walletAddress);
+        fd.append("receipt", depositReceipt);
+        const res = await fetch("/api/crypto/deposit", {
+          method: "POST",
+          credentials: "include",
+          body: fd,
+        });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`${res.status}: ${text}`);
+        }
+        return res.json();
+      }
+      const response = await apiRequest("POST", "/api/crypto/deposit", data);
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/crypto/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/crypto/wallets"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       setDepositModalOpen(false);
+      setDepositReceipt(null);
       depositForm.reset();
       toast({
-        title: "Success",
-        description: "Crypto deposit initiated successfully",
+        title: "Deposit Initiated",
+        description: data?.message || "Send the crypto from your external wallet to complete the deposit. It will be credited after admin approval.",
       });
     },
     onError: (error: any) => {
@@ -144,10 +194,61 @@ export default function Crypto() {
   });
 
   const onDepositSubmit = (data: CryptoDepositData) => {
+    if (depositReceipt && depositReceipt.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Receipt Too Large",
+        description: "Please upload a receipt image or PDF up to 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+    // Deposits come from the user's own external wallet only — never
+    // from a Capital Bankers (internal) wallet address.
+    const from = (data.walletAddress || "").trim();
+    const isEvm = ["ETH", "USDT", "USDC"].includes(data.cryptocurrency.toUpperCase());
+    const norm = (a: string) => (isEvm ? a.toLowerCase() : a);
+    if (from && wallets?.some(w => norm(w.walletAddress) === norm(from))) {
+      toast({
+        title: "External Wallet Required",
+        description: "Deposits must be sent from your own external wallet, not from a Capital Bankers wallet address.",
+        variant: "destructive",
+      });
+      return;
+    }
     depositMutation.mutate(data);
   };
 
   const onWithdrawalSubmit = (data: CryptoWithdrawalData) => {
+    // Check the selected coin's wallet balance (incl. estimated fee)
+    // before submitting, with a suggested max amount.
+    const amount = parseFloat(data.cryptoAmount);
+    const walletForCoin = wallets?.find(w => w.cryptocurrency === data.cryptocurrency);
+    const feeForCoin = ESTIMATED_NETWORK_FEES[data.cryptocurrency] ?? 0;
+    if (!walletForCoin) {
+      toast({
+        title: "No Wallet Found",
+        description: `You don't have a ${data.cryptocurrency} wallet yet. Create one before withdrawing.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    const balance = parseFloat(walletForCoin.balance);
+    if (isNaN(amount) || amount <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: `Enter an amount greater than 0. Your available balance is ${balance.toFixed(8)} ${data.cryptocurrency}.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (amount + feeForCoin > balance) {
+      toast({
+        title: "Insufficient Balance",
+        description: `Available: ${balance.toFixed(8)} ${data.cryptocurrency} (incl. ~${feeForCoin} network fee). Max you can withdraw is ${Math.max(0, balance - feeForCoin).toFixed(8)} ${data.cryptocurrency} — tap Max to use it.`,
+        variant: "destructive",
+      });
+      return;
+    }
     withdrawalMutation.mutate(data);
   };
 
@@ -316,27 +417,44 @@ export default function Crypto() {
                         </div>
                         <div>
                           <label className="text-sm text-gray-600">Address</label>
-                          <div className="text-sm font-mono bg-gray-100 p-2 rounded break-all">
-                            {wallet.walletAddress}
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xs text-gray-500">Network:</span>
+                            <Badge variant="secondary" className="text-xs">
+                              {getWalletNetwork(wallet.cryptocurrency, wallet.walletAddress)}
+                            </Badge>
                           </div>
+                          <div className="text-sm font-mono bg-gray-100 p-2 rounded break-all">
+                            {getSendAddress(wallet.cryptocurrency, wallet.walletAddress)}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Send only {wallet.cryptocurrency} via the {getWalletNetwork(wallet.cryptocurrency, wallet.walletAddress)} network to this address.
+                            {receivingWallets?.[wallet.cryptocurrency]?.address ? " (Platform receiving wallet)" : ""}
+                          </p>
                         </div>
                         <div className="flex space-x-2 mt-4">
-                          <Dialog open={depositModalOpen} onOpenChange={setDepositModalOpen}>
-                            <DialogTrigger asChild>
-                              <Button size="sm" className="flex-1">
-                                <ArrowDownCircle className="h-4 w-4 mr-1" />
-                                Deposit
-                              </Button>
-                            </DialogTrigger>
-                          </Dialog>
-                          <Dialog open={withdrawalModalOpen} onOpenChange={setWithdrawalModalOpen}>
-                            <DialogTrigger asChild>
-                              <Button size="sm" variant="outline" className="flex-1">
-                                <ArrowUpCircle className="h-4 w-4 mr-1" />
-                                Withdraw
-                              </Button>
-                            </DialogTrigger>
-                          </Dialog>
+                          <Button
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => {
+                              depositForm.setValue("cryptocurrency", wallet.cryptocurrency);
+                              setDepositModalOpen(true);
+                            }}
+                          >
+                            <ArrowDownCircle className="h-4 w-4 mr-1" />
+                            Deposit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() => {
+                              withdrawalForm.setValue("cryptocurrency", wallet.cryptocurrency);
+                              setWithdrawalModalOpen(true);
+                            }}
+                          >
+                            <ArrowUpCircle className="h-4 w-4 mr-1" />
+                            Withdraw
+                          </Button>
                         </div>
                       </div>
                     </Card>
@@ -365,27 +483,37 @@ export default function Crypto() {
                   {transactions.map((transaction) => (
                     <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center space-x-4">
-                        <div className={`p-2 rounded-full ${transaction.transactionType === 'deposit' ? 'bg-green-100' : 'bg-blue-100'}`}>
-                          {transaction.transactionType === 'deposit' ? 
+                        <div className={`p-2 rounded-full ${transaction.type === 'deposit' ? 'bg-green-100' : 'bg-blue-100'}`}>
+                          {transaction.type === 'deposit' ? 
                             <ArrowDownCircle className="h-5 w-5 text-green-600" /> : 
                             <ArrowUpCircle className="h-5 w-5 text-blue-600" />
                           }
                         </div>
                         <div>
                           <div className="font-medium">
-                            {transaction.transactionType === 'deposit' ? 'Crypto Deposit' : 'Crypto Withdrawal'}
+                            {transaction.type === 'deposit' ? 'Crypto Deposit' : 'Crypto Withdrawal'}
                           </div>
                           <div className="text-sm text-gray-600">
-                            {transaction.cryptocurrency} • {new Date(transaction.createdAt).toLocaleDateString()}
+                            {transaction.cryptocurrency} • {(transaction.createdAt ? new Date(transaction.createdAt).toLocaleDateString() : "")}
                           </div>
+                          {transaction.type === 'deposit' && transaction.fromAddress && (
+                            <div className="text-xs text-gray-500 break-all">
+                              From external wallet: {transaction.fromAddress}
+                            </div>
+                          )}
+                          {transaction.toAddress && (
+                            <div className="text-xs text-gray-500 break-all">
+                              {transaction.type === 'deposit' ? 'To deposit wallet: ' : 'To external wallet: '}{transaction.toAddress}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-medium">
-                          {parseFloat(transaction.cryptoAmount).toFixed(8)} {transaction.cryptocurrency}
+                          {parseFloat(transaction.amount).toFixed(8)} {transaction.cryptocurrency}
                         </div>
                         <div className="text-sm text-gray-600">
-                          ≈ {formatCurrency(parseFloat(transaction.usdAmount))}
+                          Fee: {transaction.networkFee || "0"} {transaction.cryptocurrency}
                         </div>
                         {getStatusBadge(transaction.status)}
                       </div>
@@ -405,41 +533,22 @@ export default function Crypto() {
       </Tabs>
 
       {/* Deposit Modal */}
-      <Dialog open={depositModalOpen} onOpenChange={setDepositModalOpen}>
-        <DialogContent className="max-w-md">
+      <Dialog
+        open={depositModalOpen}
+        onOpenChange={(open) => {
+          setDepositModalOpen(open);
+          if (!open) setDepositReceipt(null);
+        }}
+      >
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Crypto Deposit</DialogTitle>
             <DialogDescription>
-              Deposit cryptocurrency to your bank account
+              Deposit cryptocurrency from your external wallet
             </DialogDescription>
           </DialogHeader>
           <Form {...depositForm}>
             <form onSubmit={depositForm.handleSubmit(onDepositSubmit)} className="space-y-4">
-              <FormField
-                control={depositForm.control}
-                name="bankAccountId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bank Account</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select account" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {accounts?.map((account) => (
-                          <SelectItem key={account.id} value={account.id.toString()}>
-                            {account.accountName} - {formatCurrency(account.balance)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <FormField
                 control={depositForm.control}
                 name="cryptocurrency"
@@ -487,17 +596,53 @@ export default function Crypto() {
                 name="walletAddress"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Your Wallet Address</FormLabel>
+                    <FormLabel>Your External Wallet Address</FormLabel>
                     <FormControl>
                       <Input placeholder="Enter your external wallet address" {...field} />
                     </FormControl>
                     <FormDescription>
-                      External wallet address to send cryptocurrency from
+                      Crypto must be sent from this external wallet. Deposits from Capital Bankers wallet addresses are not accepted.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              <div className="space-y-2">
+                <label htmlFor="deposit-receipt" className="text-sm font-medium">
+                  Deposit Receipt (optional)
+                </label>
+                <Input
+                  id="deposit-receipt"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  onChange={(e) => setDepositReceipt(e.target.files?.[0] ?? null)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Upload your transfer receipt (image or PDF, max 5MB) so an admin can verify and confirm your deposit.
+                </p>
+                {depositReceipt && (
+                  <p className="text-sm text-gray-700">
+                    Selected: <span className="font-medium">{depositReceipt.name}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+                <p className="font-medium">
+                  Send {depositCrypto || "crypto"} to ({getWalletNetwork(depositCrypto || "", destinationWallet?.walletAddress)} network):
+                </p>
+                {getSendAddress(depositCrypto || "", destinationWallet?.walletAddress) ? (
+                  <p className="font-mono break-all text-gray-700">{getSendAddress(depositCrypto || "", destinationWallet?.walletAddress)}</p>
+                ) : (
+                  <p className="text-gray-600">
+                    Your Capital Bankers {depositCrypto || ""} deposit wallet will be created when you initiate the deposit.
+                  </p>
+                )}
+                <p className="text-gray-500 text-xs">
+                  Only send {depositCrypto || "crypto"} via the {getWalletNetwork(depositCrypto || "", destinationWallet?.walletAddress)} network. Deposits are credited after admin approval of the external transfer.
+                </p>
+              </div>
 
               <div className="flex justify-end space-x-2">
                 <Button type="button" variant="outline" onClick={() => setDepositModalOpen(false)}>
@@ -514,7 +659,7 @@ export default function Crypto() {
 
       {/* Withdrawal Modal */}
       <Dialog open={withdrawalModalOpen} onOpenChange={setWithdrawalModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Crypto Withdrawal</DialogTitle>
             <DialogDescription>
@@ -523,31 +668,6 @@ export default function Crypto() {
           </DialogHeader>
           <Form {...withdrawalForm}>
             <form onSubmit={withdrawalForm.handleSubmit(onWithdrawalSubmit)} className="space-y-4">
-              <FormField
-                control={withdrawalForm.control}
-                name="bankAccountId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bank Account</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select account" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {accounts?.map((account) => (
-                          <SelectItem key={account.id} value={account.id.toString()}>
-                            {account.accountName} - {formatCurrency(account.balance)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               <FormField
                 control={withdrawalForm.control}
                 name="cryptocurrency"
@@ -573,6 +693,49 @@ export default function Crypto() {
                 )}
               />
 
+              <div className="rounded-md bg-muted p-3 text-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Available {withdrawCrypto} balance</span>
+                  <span className="font-semibold">
+                    {withdrawWallet ? `${withdrawBalance.toFixed(8)} ${withdrawCrypto}` : "No wallet"}
+                  </span>
+                </div>
+                {withdrawWallet ? (
+                  <>
+                    <p className="text-xs text-gray-500">
+                      Network fee (est.): ~{withdrawFee} {withdrawCrypto} · Max withdrawable: {maxWithdrawable.toFixed(8)} {withdrawCrypto}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {[25, 50, 75].map((pct) => (
+                        <Button
+                          key={pct}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={maxWithdrawable <= 0}
+                          onClick={() => setWithdrawAmount((maxWithdrawable * pct) / 100)}
+                        >
+                          {pct}%
+                        </Button>
+                      ))}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={maxWithdrawable <= 0}
+                        onClick={() => setWithdrawAmount(maxWithdrawable)}
+                      >
+                        Max
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-gray-500">
+                    Create a {withdrawCrypto} wallet first, then deposit crypto to withdraw it.
+                  </p>
+                )}
+              </div>
+
               <FormField
                 control={withdrawalForm.control}
                 name="cryptoAmount"
@@ -580,10 +743,10 @@ export default function Crypto() {
                   <FormItem>
                     <FormLabel>Crypto Amount</FormLabel>
                     <FormControl>
-                      <Input placeholder="0.00000000" {...field} />
+                      <Input placeholder="0.00000000" inputMode="decimal" {...field} />
                     </FormControl>
                     <FormDescription>
-                      Amount of cryptocurrency to withdraw
+                      Amount of cryptocurrency to withdraw (network fee ~{withdrawFee} {withdrawCrypto} is deducted from your balance)
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

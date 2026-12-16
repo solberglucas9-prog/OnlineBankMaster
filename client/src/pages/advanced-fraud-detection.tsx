@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { Shield, AlertTriangle, CheckCircle, Eye, Lock, Globe, Smartphone, CreditCard, MapPin, Clock, TrendingUp, Activity } from "lucide-react";
 
@@ -24,7 +23,7 @@ interface FraudPattern {
   id: string;
   pattern: string;
   description: string;
-  risk: 'high' | 'medium' | 'low';
+  risk: 'high' | 'medium' | 'low' | 'critical';
   detectionCount: number;
   lastDetected: Date;
 }

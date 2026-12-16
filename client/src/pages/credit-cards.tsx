@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -22,13 +22,13 @@ export default function CreditCardsPage() {
   const [showCardNumbers, setShowCardNumbers] = useState<{ [key: number]: boolean }>({});
 
   // Fetch user credit cards
-  const { data: creditCards, isLoading } = useQuery({
+  const { data: creditCards, isLoading } = useQuery<any>({
     queryKey: ["/api/credit-cards"],
     enabled: !!user,
   });
 
   // Fetch credit card transactions
-  const { data: transactions } = useQuery({
+  const { data: transactions } = useQuery<any>({
     queryKey: ["/api/credit-cards", selectedCard?.id, "transactions"],
     enabled: !!user && !!selectedCard,
   });

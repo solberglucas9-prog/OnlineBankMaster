@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PieChart, BarChart3, TrendingUp, TrendingDown, AlertCircle, Target, DollarSign, Calendar, Lightbulb, Zap } from "lucide-react";
+import { PieChart, TrendingUp, TrendingDown, AlertCircle, Target, DollarSign, Calendar, Lightbulb, Zap } from "lucide-react";
 
 interface BudgetCategory {
   id: string;
