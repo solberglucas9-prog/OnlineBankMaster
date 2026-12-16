@@ -110,8 +110,8 @@ export function Navigation() {
     <nav className="bg-gradient-to-r from-slate-50 via-white to-slate-50 border-b border-slate-200/60 sticky top-0 z-50 backdrop-blur-md shadow-lg shadow-slate-900/5">
       <div className="absolute inset-0 bg-gradient-to-r from-blue-600/5 via-transparent to-indigo-600/5"></div>
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center">
+        <div className="flex justify-between items-center gap-3 h-16">
+          <div className="flex items-center shrink-0 min-w-0">
             <Link href="/dashboard">
               <a className="group flex items-center transition-all duration-300 hover:scale-105">
                 {/* Ultra-Professional Corporate Logo */}
@@ -202,10 +202,10 @@ export function Navigation() {
                 {/* Premium Corporate Typography */}
                 <div className="flex flex-col">
                   <div className="flex items-baseline space-x-1.5">
-                    <span className="text-2xl font-black bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent group-hover:from-blue-800 group-hover:via-indigo-800 group-hover:to-purple-800 transition-all duration-300 tracking-tight">
+                    <span className="text-xl xl:text-2xl font-black whitespace-nowrap bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent group-hover:from-blue-800 group-hover:via-indigo-800 group-hover:to-purple-800 transition-all duration-300 tracking-tight">
                       CAPITAL
                     </span>
-                    <span className="text-2xl font-black bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 bg-clip-text text-transparent group-hover:from-purple-800 group-hover:via-blue-800 group-hover:to-indigo-800 transition-all duration-300 tracking-tight">
+                    <span className="text-xl xl:text-2xl font-black whitespace-nowrap bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 bg-clip-text text-transparent group-hover:from-purple-800 group-hover:via-blue-800 group-hover:to-indigo-800 transition-all duration-300 tracking-tight">
                       BANKERS
                     </span>
                   </div>
@@ -222,13 +222,13 @@ export function Navigation() {
           </div>
 
           {/* Desktop Navigation - Professional Executive Dropdowns */}
-          <div className="hidden lg:flex items-center space-x-1">
+          <div className="hidden lg:flex flex-1 min-w-0 items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navigationGroups.map((group) => (
               <DropdownMenu key={group.label}>
                 <DropdownMenuTrigger asChild>
                   <Button 
                     variant="ghost" 
-                    className="group relative flex items-center space-x-2 px-5 py-3 text-sm font-bold text-slate-800 hover:text-blue-700 transition-all duration-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 rounded-xl border border-slate-200/30 hover:border-blue-300/60 shadow-sm hover:shadow-lg hover:shadow-blue-500/10"
+                    className="group relative flex items-center space-x-1.5 px-3 py-2 xl:px-4 xl:py-2.5 text-[13px] xl:text-sm font-bold text-slate-800 hover:text-blue-700 transition-all duration-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 rounded-xl border border-slate-200/30 hover:border-blue-300/60 shadow-sm hover:shadow-lg hover:shadow-blue-500/10 whitespace-nowrap shrink-0"
                   >
                     <div className="relative">
                       {group.icon}
@@ -296,7 +296,7 @@ export function Navigation() {
                 <DropdownMenuTrigger asChild>
                   <Button 
                     variant="ghost" 
-                    className="group relative flex items-center space-x-2 px-4 py-2 text-sm font-semibold text-amber-700 hover:text-amber-800 transition-all duration-300 hover:bg-gradient-to-r hover:from-amber-50/50 hover:to-orange-50/50 rounded-lg border border-transparent hover:border-amber-200/50"
+                    className="group relative flex items-center space-x-1.5 px-3 py-2 xl:px-4 text-[13px] xl:text-sm font-semibold text-amber-700 hover:text-amber-800 transition-all duration-300 hover:bg-gradient-to-r hover:from-amber-50/50 hover:to-orange-50/50 rounded-lg border border-transparent hover:border-amber-200/50 whitespace-nowrap shrink-0"
                   >
                     <div className="relative">
                       <Settings className="h-4 w-4" />
@@ -342,7 +342,7 @@ export function Navigation() {
           </div>
 
           {/* Executive User Menu */}
-          <div className="flex items-center space-x-6">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden md:block">
               <div className="text-right">
                 <div className="text-sm font-semibold text-slate-700">
