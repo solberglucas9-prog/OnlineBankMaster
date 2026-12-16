@@ -1,0 +1,23 @@
+# Render Blueprint — Capital Bankers (Express + Vite + Neon Postgres)
+# Deploy: render.com → New → Blueprint → connect this repo.
+# DATABASE_URL is prompted for during setup (paste the POOLED Neon
+# connection string from console.neon.tech → your project → Connect).
+# Never commit the real connection string to git.
+services:
+  - type: web
+    name: capital-bankers
+    runtime: node
+    region: virginia
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: NODE_ENV
+        value: production
