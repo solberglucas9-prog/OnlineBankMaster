@@ -10,6 +10,14 @@ import bcrypt from "bcrypt";
 import { aiAssistant } from "./ai-assistant";
 import { loginSchema, transferSchema, billPaymentSchema, profileUpdateSchema, passwordUpdateSchema, domesticWireSchema, internationalWireSchema, cryptoDepositSchema, cryptoWithdrawalSchema, adminUserUpdateSchema, adminWireTransferUpdateSchema, thirdPartyPaymentNoticeSchema, adminNoticeUpdateSchema, insertUserSchema, insertPayeeSchema, zelleDepositSchema, paypalDepositSchema, kycSubmissionSchema, getCryptoNetwork, CRYPTO_NETWORKS, SUPPORTED_CRYPTO_COINS } from "@shared/schema";
 import { nanoid } from "nanoid";
+import speakeasy from "speakeasy";
+import QRCode from "qrcode";
+import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+} from "@simplewebauthn/server";
 import { getThirdPartyPaymentProvider } from "./third-party-payment";
 import { cryptoService } from "./crypto-service";
 
@@ -109,6 +117,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
+      // If 2FA is enabled, require the authenticator code before
+      // establishing the session (verified via /api/auth/2fa/verify-login).
+      const tfa = await storage.getTwoFactorAuth(user.id);
+      if (user.twoFactorEnabled && tfa?.isEnabled) {
+        return res.json({
+          requires2fa: true,
+          userId: user.id,
+          message: "Enter the 6-digit code from your authenticator app to finish signing in.",
+        });
+      }
+
       // Update last login
       await storage.updateUserLastLogin(user.id);
       
@@ -118,6 +137,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ user: userWithoutPassword });
     } catch (error: any) {
       res.status(400).json({ message: error.message || "Login failed" });
+    }
+  });
+
+  // Verify a TOTP code against the user's stored 2FA secret
+  async function verifyUserTotp(userId: number, code: unknown): Promise<boolean> {
+    const tfa = await storage.getTwoFactorAuth(userId);
+    if (!tfa?.secret) return false;
+    try {
+      return speakeasy.totp.verify({
+        secret: tfa.secret,
+        encoding: "base32",
+        token: String(code || "").trim(),
+        window: 1,
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  // Second step of login for 2FA-enabled accounts
+  app.post("/api/auth/2fa/verify-login", async (req, res) => {
+    try {
+      const userId = parseInt(req.body?.userId);
+      const code = req.body?.code;
+      if (!userId || !code) {
+        return res.status(400).json({ message: "User and code are required" });
+      }
+      const user = await storage.getUser(userId);
+      const tfa = await storage.getTwoFactorAuth(userId);
+      if (!user || !user.twoFactorEnabled || !tfa?.isEnabled) {
+        return res.status(400).json({ message: "2FA is not enabled for this account" });
+      }
+      if (!(await verifyUserTotp(userId, code))) {
+        return res.status(401).json({ message: "Invalid authenticator code" });
+      }
+      await storage.updateUserLastLogin(user.id);
+      req.session.userId = user.id;
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "2FA verification failed" });
     }
   });
 
@@ -2360,47 +2420,238 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Security Center Routes
   app.get("/api/security/status", requireAuth, async (req, res) => {
     try {
-      // For now, return mock data until storage methods are implemented
+      const userId = req.session.userId!;
+      const user = await storage.getUser(userId);
+      const tfa = await storage.getTwoFactorAuth(userId);
+      const logs = await storage.getUserSecurityLogs(userId, 5);
+      const passkeyCount = (await storage.getUserPasskeys(userId)).length;
+      const passwordAgeDays = user?.updatedAt
+        ? (Date.now() - new Date(user.updatedAt).getTime()) / (1000 * 60 * 60 * 24)
+        : 999;
+      let securityScore = 30;
+      if (user?.twoFactorEnabled && tfa?.isEnabled) securityScore += 35;
+      if (passkeyCount > 0) securityScore += 20;
+      if (passwordAgeDays <= 90) securityScore += 15;
       res.json({
-        twoFactorEnabled: false,
-        twoFactorAuth: null,
+        twoFactorEnabled: !!user?.twoFactorEnabled,
+        twoFactorAuth: tfa ? { isEnabled: !!tfa.isEnabled } : null,
+        hasPasskey: passkeyCount > 0,
         recentSms: [],
-        securityLogs: [
-          {
-            id: 1,
-            action: "Login Success",
-            timestamp: new Date().toISOString(),
-            ipAddress: req.ip,
-            userAgent: req.get('User-Agent')
-          }
-        ],
-        securityScore: 75
+        securityLogs: logs,
+        securityScore,
       });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to get security status" });
     }
   });
 
-  // Toggle 2FA endpoint
+  // Real TOTP 2FA: setup (generate secret + QR, pending until verified)
+  async function setupTwoFactor(userId: number, username: string) {
+    // 16-byte (128-bit) secret -> 26-char base32, fits the varchar(32) column
+    const secret = speakeasy.generateSecret({ name: `Capital Bankers (${username})`, length: 16 });
+    const base32 = secret.base32 as string;
+    const otpauthUrl = secret.otpauth_url as string;
+    const existing = await storage.getTwoFactorAuth(userId);
+    const data = { userId, secret: base32, backupCodes: [] as string[], isEnabled: false };
+    if (existing) await storage.updateTwoFactorAuth(userId, data);
+    else await storage.createTwoFactorAuth(data);
+    const qrCode = await QRCode.toDataURL(otpauthUrl);
+    return { secret: base32, otpauthUrl, qrCode };
+  }
+
+  app.post("/api/security/2fa/setup", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const setup = await setupTwoFactor(user.id, user.username);
+      res.json({ message: "Scan the QR code with your authenticator app, then enter the 6-digit code to enable 2FA.", ...setup });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to set up 2FA" });
+    }
+  });
+
+  app.post("/api/security/2fa/verify", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      if (!(await verifyUserTotp(userId, req.body?.code))) {
+        return res.status(401).json({ message: "Invalid authenticator code" });
+      }
+      await storage.updateTwoFactorAuth(userId, { isEnabled: true });
+      await storage.updateUserKYC(userId, { twoFactorEnabled: true });
+      res.json({ message: "Two-factor authentication enabled successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to enable 2FA" });
+    }
+  });
+
+  app.post("/api/security/2fa/disable", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      if (!(await verifyUserTotp(userId, req.body?.code))) {
+        return res.status(401).json({ message: "Invalid authenticator code. Enter the current code to disable 2FA." });
+      }
+      await storage.updateTwoFactorAuth(userId, { isEnabled: false });
+      await storage.updateUserKYC(userId, { twoFactorEnabled: false });
+      res.json({ message: "Two-factor authentication disabled" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to disable 2FA" });
+    }
+  });
+
+  // Toggle 2FA endpoint (compat with security-center page)
   app.post("/api/security/2fa/toggle", requireAuth, async (req, res) => {
     try {
       const { enabled, code } = req.body;
       const userId = req.session.userId!;
-      
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
       if (enabled) {
-        // For now, simulate enabling 2FA
-        const secret = randomBytes(16).toString('hex');
-        void secret;
-        res.json({ 
-          message: "2FA enabled successfully", 
-          qrCode: `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><text x="100" y="100" text-anchor="middle">QR Code</text></svg>`).toString('base64')}`
-        });
-      } else {
-        // Simulate disabling 2FA
-        res.json({ message: "2FA disabled successfully" });
+        const alreadyOn = user.twoFactorEnabled && (await storage.getTwoFactorAuth(userId))?.isEnabled;
+        if (alreadyOn) {
+          return res.json({ message: "2FA is already enabled", alreadyEnabled: true });
+        }
+        const setup = await setupTwoFactor(userId, user.username);
+        return res.json({ message: "Scan the QR code, then verify a code to finish enabling 2FA.", ...setup });
       }
+      if (!(await verifyUserTotp(userId, code))) {
+        return res.status(400).json({ message: "Enter your current authenticator code to disable 2FA" });
+      }
+      await storage.updateTwoFactorAuth(userId, { isEnabled: false });
+      await storage.updateUserKYC(userId, { twoFactorEnabled: false });
+      res.json({ message: "2FA disabled successfully" });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Failed to toggle 2FA" });
+    }
+  });
+
+  // --- WebAuthn passkeys (biometric login) --------------------------------
+  const webauthnChallenges = new Map<string, string>();
+  const rpName = "Capital Bankers";
+  const getRpId = (req: any) => String(req.get("host") || "localhost").split(":")[0];
+  const getOrigin = (req: any) => `${req.protocol}://${req.get("host")}`;
+
+  app.get("/api/auth/webauthn/status", requireAuth, async (req, res) => {
+    try {
+      const passkeys = await storage.getUserPasskeys(req.session.userId!);
+      res.json({ registered: passkeys.length > 0, count: passkeys.length });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to check passkey status" });
+    }
+  });
+
+  app.get("/api/auth/webauthn/register-options", requireAuth, async (req, res) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const existing = await storage.getUserPasskeys(user.id);
+      const options = await generateRegistrationOptions({
+        rpName,
+        rpID: getRpId(req),
+        userName: user.username,
+        userID: new TextEncoder().encode(String(user.id)),
+        excludeCredentials: existing.map(pk => ({
+          id: pk.credentialId,
+          type: "public-key" as const,
+          transports: pk.transports ? JSON.parse(pk.transports) : undefined,
+        })),
+      });
+      webauthnChallenges.set(`reg:${user.id}`, options.challenge);
+      res.json(options);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to generate passkey options" });
+    }
+  });
+
+  app.post("/api/auth/webauthn/register-verify", requireAuth, async (req, res) => {
+    try {
+      const userId = req.session.userId!;
+      const expectedChallenge = webauthnChallenges.get(`reg:${userId}`);
+      if (!expectedChallenge) {
+        return res.status(400).json({ message: "Passkey setup expired. Please try again." });
+      }
+      webauthnChallenges.delete(`reg:${userId}`);
+      const verification = await verifyRegistrationResponse({
+        response: req.body?.response ?? req.body,
+        expectedChallenge,
+        expectedOrigin: getOrigin(req),
+        expectedRPID: getRpId(req),
+      });
+      if (!verification.verified || !verification.registrationInfo) {
+        return res.status(400).json({ message: "Passkey verification failed" });
+      }
+      const cred: any = verification.registrationInfo.credential;
+      const credentialId: string = cred.id ?? (verification.registrationInfo as any).credentialID;
+      await storage.createPasskey({
+        userId,
+        credentialId,
+        publicKey: Buffer.from(cred.publicKey).toString("base64"),
+        counter: cred.counter ?? 0,
+        transports: JSON.stringify(req.body?.response?.response?.transports ?? []),
+      });
+      res.json({ message: "Biometric login enabled successfully", registered: true });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Passkey verification failed" });
+    }
+  });
+
+  app.delete("/api/auth/webauthn/passkeys", requireAuth, async (req, res) => {
+    try {
+      await storage.deleteUserPasskeys(req.session.userId!);
+      res.json({ message: "Biometric login removed", registered: false });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to remove passkeys" });
+    }
+  });
+
+  app.get("/api/auth/webauthn/authentication-options", async (req, res) => {
+    try {
+      const options = await generateAuthenticationOptions({ rpID: getRpId(req) });
+      webauthnChallenges.set("auth:login", options.challenge);
+      res.json(options);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message || "Failed to generate authentication options" });
+    }
+  });
+
+  app.post("/api/auth/webauthn/authentication-verify", async (req, res) => {
+    try {
+      const expectedChallenge = webauthnChallenges.get("auth:login");
+      if (!expectedChallenge) {
+        return res.status(400).json({ message: "Sign-in expired. Please try again." });
+      }
+      webauthnChallenges.delete("auth:login");
+      const response = req.body?.response ?? req.body;
+      const stored = await storage.getPasskeyByCredentialId(String(response?.id || ""));
+      if (!stored) {
+        return res.status(401).json({ message: "Passkey not found for this account" });
+      }
+      const verification = await verifyAuthenticationResponse({
+        response,
+        expectedChallenge,
+        expectedOrigin: getOrigin(req),
+        expectedRPID: getRpId(req),
+        credential: {
+          id: stored.credentialId,
+          publicKey: Buffer.from(stored.publicKey, "base64"),
+          counter: stored.counter ?? 0,
+        },
+      });
+      if (!verification.verified) {
+        return res.status(401).json({ message: "Biometric verification failed" });
+      }
+      const newCounter = (verification as any).authenticationInfo?.credential?.counter;
+      if (typeof newCounter === "number") {
+        await storage.updatePasskeyCounter(stored.id, newCounter);
+      }
+      const user = await storage.getUser(stored.userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      await storage.updateUserLastLogin(user.id);
+      req.session.userId = user.id;
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({ user: userWithoutPassword });
+    } catch (error: any) {
+      res.status(401).json({ message: error.message || "Biometric verification failed" });
     }
   });
 

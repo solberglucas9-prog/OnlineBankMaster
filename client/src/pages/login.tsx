@@ -16,11 +16,23 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { login, isLoginPending, loginError, isAuthenticated, user } = useAuth();
+  const { loginAsync, isLoginPending, loginError, isAuthenticated, user, verify2fa, biometricLogin, isVerifyPending } = useAuth();
+  const [needs2faUserId, setNeeds2faUserId] = useState<number | null>(null);
+  const [totpCode, setTotpCode] = useState("");
+  const [localError, setLocalError] = useState("");
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+
+  useEffect(() => {
+    if (window.PublicKeyCredential && typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(setBiometricAvailable)
+        .catch(() => setBiometricAvailable(false));
+    }
+  }, []);
 
   const form = useForm<LoginData>({
     resolver: zodResolver(loginSchema) as any,
@@ -38,8 +50,45 @@ export default function Login() {
     }
   }, [isAuthenticated, user, setLocation]);
 
-  const onSubmit = (data: LoginData) => {
-    login(data);
+  const onSubmit = async (data: LoginData) => {
+    setLocalError("");
+    try {
+      const result: any = await loginAsync(data);
+      if (result?.requires2fa) {
+        setNeeds2faUserId(result.userId);
+      }
+    } catch {
+      // loginError from the mutation is displayed below
+    }
+  };
+
+  const handle2faSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalError("");
+    try {
+      await verify2fa({ userId: needs2faUserId!, code: totpCode.trim() });
+    } catch (err: any) {
+      let msg = err?.message || "Invalid code. Please try again.";
+      try {
+        const jsonStart = msg.indexOf("{");
+        if (jsonStart >= 0) msg = JSON.parse(msg.slice(jsonStart)).message || msg;
+      } catch { /* keep raw */ }
+      setLocalError(msg);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    setLocalError("");
+    try {
+      const { startAuthentication } = await import("@simplewebauthn/browser");
+      const optRes = await fetch("/api/auth/webauthn/authentication-options", { credentials: "include" });
+      if (!optRes.ok) throw new Error("Biometric sign-in is unavailable right now.");
+      const optionsJSON = await optRes.json();
+      const response = await startAuthentication({ optionsJSON });
+      await biometricLogin(response);
+    } catch {
+      setLocalError("Biometric sign-in didn't complete. Use your password and authenticator code instead.");
+    }
   };
 
   return (
@@ -153,11 +202,58 @@ export default function Login() {
           </p>
         </div>
 
+        {needs2faUserId ? (
+          <form onSubmit={handle2faSubmit} className="mt-8 space-y-6">
+            {(loginError || localError) && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+                {loginError || localError}
+              </div>
+            )}
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="totp-code" className="block text-sm font-medium text-gray-700">
+                  Two-Factor Authentication
+                </label>
+                <p className="text-sm text-gray-500 mt-1">
+                  Enter the 6-digit code from your authenticator app to finish signing in.
+                </p>
+                <Input
+                  id="totp-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                  className="mt-2 text-center text-lg tracking-[0.3em]"
+                />
+              </div>
+            </div>
+            <div>
+              <Button
+                type="submit"
+                disabled={isVerifyPending || totpCode.length < 6}
+                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-bank-primary hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-bank-primary transition duration-150 ease-in-out"
+              >
+                {isVerifyPending ? "Verifying..." : "Verify & Sign In"}
+              </Button>
+            </div>
+            <div className="text-center">
+              <button
+                type="button"
+                className="text-sm font-medium text-bank-primary hover:text-blue-500"
+                onClick={() => { setNeeds2faUserId(null); setTotpCode(""); setLocalError(""); }}
+              >
+                Back to sign in
+              </button>
+            </div>
+          </form>
+        ) : (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-6">
-            {loginError && (
+            {(loginError || localError) && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-                {loginError}
+                {loginError || localError}
               </div>
             )}
 
@@ -229,6 +325,20 @@ export default function Login() {
               </Button>
             </div>
 
+            {biometricAvailable && (
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isVerifyPending}
+                  onClick={handleBiometricLogin}
+                  className="w-full flex justify-center py-3 px-4 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                >
+                  {isVerifyPending ? "Waiting for biometrics..." : "Sign in with biometrics"}
+                </Button>
+              </div>
+            )}
+
             <div className="text-center">
               <p className="text-sm text-gray-600">
                 Don't have an account?{" "}
@@ -239,6 +349,7 @@ export default function Login() {
             </div>
           </form>
         </Form>
+        )}
       </div>
     </div>
   );

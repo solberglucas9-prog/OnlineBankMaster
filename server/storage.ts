@@ -17,6 +17,7 @@ import {
   twoFactorAuth,
   smsVerifications,
   securityLogs,
+  passkeys,
   loans,
   loanPayments,
   creditCards,
@@ -62,6 +63,8 @@ import {
   type InsertSmsVerification,
   type SecurityLog,
   type InsertSecurityLog,
+  type Passkey,
+  type InsertPasskey,
   type Loan,
   type InsertLoan,
   type LoanPayment,
@@ -206,6 +209,11 @@ export interface IStorage {
   verifySmsCode(userId: number, code: string, purpose: string): Promise<boolean>;
   createSecurityLog(data: InsertSecurityLog): Promise<SecurityLog>;
   getUserSecurityLogs(userId: number, limit?: number): Promise<SecurityLog[]>;
+  getUserPasskeys(userId: number): Promise<Passkey[]>;
+  getPasskeyByCredentialId(credentialId: string): Promise<Passkey | undefined>;
+  createPasskey(data: InsertPasskey): Promise<Passkey>;
+  updatePasskeyCounter(id: number, counter: number): Promise<void>;
+  deleteUserPasskeys(userId: number): Promise<void>;
 
   // Loan Management Methods
   getUserLoans(userId: number): Promise<Loan[]>;
@@ -962,6 +970,28 @@ export class DatabaseStorage implements IStorage {
   async createSecurityLog(data: InsertSecurityLog): Promise<SecurityLog> {
     const [row] = await db.insert(securityLogs).values(data).returning();
     return row;
+  }
+
+  async getUserPasskeys(userId: number): Promise<Passkey[]> {
+    return await db.select().from(passkeys).where(eq(passkeys.userId, userId));
+  }
+
+  async getPasskeyByCredentialId(credentialId: string): Promise<Passkey | undefined> {
+    const [row] = await db.select().from(passkeys).where(eq(passkeys.credentialId, credentialId));
+    return row || undefined;
+  }
+
+  async createPasskey(data: InsertPasskey): Promise<Passkey> {
+    const [row] = await db.insert(passkeys).values(data).returning();
+    return row;
+  }
+
+  async updatePasskeyCounter(id: number, counter: number): Promise<void> {
+    await db.update(passkeys).set({ counter }).where(eq(passkeys.id, id));
+  }
+
+  async deleteUserPasskeys(userId: number): Promise<void> {
+    await db.delete(passkeys).where(eq(passkeys.userId, userId));
   }
 
   async getUserSecurityLogs(userId: number, limit = 50): Promise<SecurityLog[]> {

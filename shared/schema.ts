@@ -202,6 +202,17 @@ export const smsVerifications = pgTable("sms_verifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// WebAuthn passkeys (biometric / platform authenticator credentials)
+export const passkeys = pgTable("passkeys", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  credentialId: varchar("credential_id", { length: 512 }).notNull().unique(),
+  publicKey: text("public_key").notNull(), // base64-encoded COSE public key
+  counter: integer("counter").default(0),
+  transports: text("transports"), // JSON array string
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const securityLogs = pgTable("security_logs", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id),
@@ -733,6 +744,8 @@ export type SmsVerification = typeof smsVerifications.$inferSelect;
 export type InsertSmsVerification = typeof smsVerifications.$inferInsert;
 export type SecurityLog = typeof securityLogs.$inferSelect;
 export type InsertSecurityLog = typeof securityLogs.$inferInsert;
+export type Passkey = typeof passkeys.$inferSelect;
+export type InsertPasskey = typeof passkeys.$inferInsert;
 
 export type Loan = typeof loans.$inferSelect;
 export type InsertLoan = typeof loans.$inferInsert;

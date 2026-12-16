@@ -33,7 +33,11 @@ export function useAuth() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(["/api/auth/me"], data.user);
+      // Password step may return {requires2fa} without a user — don't
+      // poison the auth cache until the 2FA step completes.
+      if (data?.user) {
+        queryClient.setQueryData(["/api/auth/me"], data.user);
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
     },
@@ -60,11 +64,40 @@ export function useAuth() {
     },
   });
 
+  const sessionMutation = useMutation({
+    mutationFn: async (payload: { url: string; body: unknown }) => {
+      const res = await fetch(payload.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload.body),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `${res.status}: ${res.statusText}`);
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data?.user) {
+        queryClient.setQueryData(["/api/auth/me"], data.user);
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+    },
+  });
+
   return {
     user,
     isLoading,
     isAuthenticated: !!user,
     login: loginMutation.mutate,
+    loginAsync: loginMutation.mutateAsync,
+    verify2fa: (payload: { userId: number; code: string }) =>
+      sessionMutation.mutateAsync({ url: "/api/auth/2fa/verify-login", body: payload }),
+    biometricLogin: (response: unknown) =>
+      sessionMutation.mutateAsync({ url: "/api/auth/webauthn/authentication-verify", body: { response } }),
+    isVerifyPending: sessionMutation.isPending,
     register: registerMutation.mutate,
     logout: logoutMutation.mutate,
     isLoginPending: loginMutation.isPending,

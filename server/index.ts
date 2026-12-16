@@ -6,6 +6,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -38,7 +39,7 @@ function authRateLimiter(req: Request, res: Response, next: NextFunction) {
   }
   next();
 }
-app.use(["/api/auth/login", "/api/auth/register"], authRateLimiter);
+app.use(["/api/auth/login", "/api/auth/register", "/api/auth/2fa/verify-login", "/api/auth/webauthn/authentication-verify"], authRateLimiter);
 
 if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
   console.warn("[warn] SESSION_SECRET is not set in production — set a strong secret in .env");

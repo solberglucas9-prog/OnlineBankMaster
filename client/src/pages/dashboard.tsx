@@ -14,6 +14,8 @@ import { KYCStatusCard } from "@/components/dashboard/kyc-status-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +31,7 @@ import {
 } from "@/components/ui/select";
 
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeftRight, FileText, CreditCard, Settings, PiggyBank, Wallet, TrendingUp, Shield, Eye, BarChart3, Activity, Globe, Zap, Star, ArrowUpRight, ArrowDownRight, Smartphone, MoreHorizontal, Send, Plus, CheckCircle, Lock, Unlock, Fingerprint, Key, PieChart, Bitcoin, Download, Grid } from "lucide-react";
+import { ArrowLeftRight, FileText, CreditCard, Settings, PiggyBank, Wallet, TrendingUp, Shield, Eye, BarChart3, Activity, Globe, Zap, Star, ArrowUpRight, ArrowDownRight, Smartphone, MoreHorizontal, Send, Plus, CheckCircle, Lock, Unlock, Fingerprint, Key, XCircle, PieChart, Bitcoin, Download, Grid } from "lucide-react";
 import { formatCurrency, formatAccountNumber, formatDateTime } from "@/lib/auth";
 import { apiRequest } from "@/lib/queryClient";
 import type { Account, Transaction, Payee, WireTransfer } from "@shared/schema";
@@ -45,6 +47,10 @@ export default function Dashboard() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isZelleModalOpen, setIsZelleModalOpen] = useState(false);
   const [isPayPalModalOpen, setIsPayPalModalOpen] = useState(false);
+  const [show2faDialog, setShow2faDialog] = useState(false);
+  const [twofaSetup, setTwofaSetup] = useState<{ qrCode: string; secret: string } | null>(null);
+  const [twofaCode, setTwofaCode] = useState("");
+  const [biometricBusy, setBiometricBusy] = useState(false);
   
   // Dashboard section states
   const [activeTab, setActiveTab] = useState("overview");
@@ -74,6 +80,89 @@ export default function Dashboard() {
     retry: false,
     throwOnError: false,
   });
+
+  const { data: webauthnStatus } = useQuery<any>({
+    queryKey: ["/api/auth/webauthn/status"],
+    enabled: !!user,
+    retry: false,
+  });
+
+  // Real security signals for the Security tab (not placeholders)
+  const currentUser: any = (user as any)?.user ?? user;
+  const twoFactorOn = !!currentUser?.twoFactorEnabled;
+  const hasPasskey = !!(webauthnStatus as any)?.registered;
+  const passwordDays = currentUser?.updatedAt
+    ? Math.floor((Date.now() - new Date(currentUser.updatedAt).getTime()) / 86400000)
+    : null;
+  const passwordLabel =
+    passwordDays === null ? "Last changed —"
+    : passwordDays <= 0 ? "Changed today"
+    : passwordDays === 1 ? "Changed yesterday"
+    : `Last changed ${passwordDays} days ago`;
+  const securityScore = 30 + (twoFactorOn ? 35 : 0) + (hasPasskey ? 20 : 0) + (passwordDays !== null && passwordDays <= 90 ? 15 : 0);
+
+  const handle2faSetup = async () => {
+    try {
+      const res = await apiRequest("POST", "/api/security/2fa/setup", {});
+      const data = await res.json();
+      setTwofaSetup({ qrCode: data.qrCode, secret: data.secret });
+      setTwofaCode("");
+    } catch (error: any) {
+      toast({ title: "Setup Failed", description: error.message || "Could not start 2FA setup", variant: "destructive" });
+    }
+  };
+
+  const handle2faVerify = async () => {
+    try {
+      await apiRequest("POST", "/api/security/2fa/verify", { code: twofaCode.trim() });
+      toast({ title: "2FA Enabled", description: "Your account is now secured with two-factor authentication." });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      setShow2faDialog(false);
+      setTwofaSetup(null);
+      setTwofaCode("");
+    } catch {
+      toast({ title: "Invalid Code", description: "That code didn't match. Check your authenticator app and try again.", variant: "destructive" });
+    }
+  };
+
+  const handle2faDisable = async () => {
+    try {
+      await apiRequest("POST", "/api/security/2fa/disable", { code: twofaCode.trim() });
+      toast({ title: "2FA Disabled", description: "Two-factor authentication has been turned off." });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      setShow2faDialog(false);
+      setTwofaCode("");
+    } catch {
+      toast({ title: "Invalid Code", description: "Enter your current authenticator code to disable 2FA.", variant: "destructive" });
+    }
+  };
+
+  const handleBiometric = async () => {
+    setBiometricBusy(true);
+    try {
+      if (hasPasskey) {
+        await apiRequest("DELETE", "/api/auth/webauthn/passkeys", {});
+        toast({ title: "Biometric Login Removed", description: "Passkeys for this account have been removed." });
+      } else {
+        const { startRegistration } = await import("@simplewebauthn/browser");
+        const optRes = await fetch("/api/auth/webauthn/register-options", { credentials: "include" });
+        if (!optRes.ok) throw new Error("Could not start biometric setup");
+        const optionsJSON = await optRes.json();
+        const response = await startRegistration({ optionsJSON });
+        await apiRequest("POST", "/api/auth/webauthn/register-verify", { response });
+        toast({ title: "Biometric Login Enabled", description: "You can now sign in with your fingerprint or face on this device." });
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/webauthn/status"] });
+    } catch {
+      toast({
+        title: "Biometric Setup Didn't Complete",
+        description: "This device/browser may not support passkeys, or no authenticator is configured. You can still use password + 2FA sign-in.",
+        variant: "destructive",
+      });
+    } finally {
+      setBiometricBusy(false);
+    }
+  };
 
   const { data: wireTransfers = [] } = useQuery<WireTransfer[]>({
     queryKey: ["/api/wire-transfers"],
@@ -224,7 +313,7 @@ export default function Dashboard() {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:space-x-3 mb-2 sm:mb-3">
                     <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold bg-gradient-to-r from-white via-blue-100 to-purple-100 bg-clip-text text-transparent leading-tight">
-                      Welcome back, {user.firstName}
+                      Welcome back, {currentUser?.firstName ?? user.firstName}
                     </h1>
                     <div className="px-2 py-1 sm:px-3 sm:py-1 bg-emerald-500/20 border border-emerald-400/30 rounded-full self-start mt-1 sm:mt-0">
                       <span className="text-emerald-300 text-xs sm:text-sm font-medium">Premium</span>
@@ -234,7 +323,7 @@ export default function Dashboard() {
                     <Activity className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 mr-2 sm:mr-3 flex-shrink-0" />
                     Executive Financial Command Center
                   </p>
-                  <p className="text-blue-300/80 text-xs sm:text-sm">Last login: {user.lastLogin ? formatDateTime(user.lastLogin) : "First time"}</p>
+                  <p className="text-blue-300/80 text-xs sm:text-sm">Last login: {currentUser?.lastLogin ? formatDateTime(currentUser.lastLogin) : "First time"}</p>
                 </div>
               </div>
               
@@ -315,12 +404,14 @@ export default function Dashboard() {
                   </div>
                   <div className="text-left sm:text-right flex-1 sm:flex-none">
                     <p className="text-blue-200 text-xs sm:text-sm font-medium mb-1">Security</p>
-                    <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-emerald-400">98%</p>
-                    <p className="text-xs text-emerald-300">Excellent</p>
+                    <p className={`text-xl sm:text-2xl lg:text-3xl font-bold ${securityScore >= 80 ? "text-emerald-400" : securityScore >= 50 ? "text-amber-400" : "text-red-400"}`}>{securityScore}%</p>
+                    <p className={`text-xs ${securityScore >= 80 ? "text-emerald-300" : securityScore >= 50 ? "text-amber-300" : "text-red-300"}`}>
+                      {securityScore >= 80 ? "Excellent" : securityScore >= 50 ? "Good" : "Needs Attention"}
+                    </p>
                   </div>
                 </div>
                 <div className="h-1.5 sm:h-2 bg-emerald-500/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-emerald-400 to-teal-400 rounded-full transition-all duration-1000" style={{width: '98%'}}></div>
+                  <div className="h-full bg-gradient-to-r from-emerald-400 to-teal-400 rounded-full transition-all duration-1000" style={{width: `${securityScore}%`}}></div>
                 </div>
               </div>
               
@@ -956,26 +1047,36 @@ export default function Dashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className={`flex items-center justify-between p-4 rounded-lg border ${twoFactorOn ? "bg-green-50 border-green-200" : "bg-amber-50 border-amber-200"}`}>
                       <div className="flex items-center space-x-3">
-                        <CheckCircle className="h-5 w-5 text-green-600" />
+                        {twoFactorOn
+                          ? <CheckCircle className="h-5 w-5 text-green-600" />
+                          : <XCircle className="h-5 w-5 text-amber-600" />}
                         <div>
-                          <p className="font-medium text-green-900">Two-Factor Authentication</p>
-                          <p className="text-sm text-green-700">Your account is secured with 2FA</p>
+                          <p className={`font-medium ${twoFactorOn ? "text-green-900" : "text-amber-900"}`}>Two-Factor Authentication</p>
+                          <p className={`text-sm ${twoFactorOn ? "text-green-700" : "text-amber-700"}`}>
+                            {twoFactorOn ? "Your account is secured with 2FA" : "Not enabled — add an extra layer of security"}
+                          </p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm">Manage</Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => { setTwofaSetup(null); setTwofaCode(""); setShow2faDialog(true); }}
+                      >
+                        {twoFactorOn ? "Manage" : "Enable"}
+                      </Button>
                     </div>
-                    
+
                     <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-200">
                       <div className="flex items-center space-x-3">
                         <Key className="h-5 w-5 text-blue-600" />
                         <div>
                           <p className="font-medium text-blue-900">Password</p>
-                          <p className="text-sm text-blue-700">Last changed 30 days ago</p>
+                          <p className="text-sm text-blue-700">{passwordLabel}</p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm">Change</Button>
+                      <Button variant="outline" size="sm" onClick={() => setIsProfileModalOpen(true)}>Change</Button>
                     </div>
 
                     <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
@@ -983,10 +1084,14 @@ export default function Dashboard() {
                         <Fingerprint className="h-5 w-5 text-gray-600" />
                         <div>
                           <p className="font-medium text-gray-900">Biometric Login</p>
-                          <p className="text-sm text-gray-700">Enable fingerprint or face recognition</p>
+                          <p className="text-sm text-gray-700">
+                            {hasPasskey ? "Passkey registered — sign in with biometrics" : "Enable fingerprint or face recognition"}
+                          </p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm">Setup</Button>
+                      <Button variant="outline" size="sm" disabled={biometricBusy} onClick={handleBiometric}>
+                        {biometricBusy ? "Working..." : hasPasskey ? "Remove" : "Setup"}
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -997,22 +1102,26 @@ export default function Dashboard() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-center mb-6">
-                      <div className="text-6xl font-bold text-green-600 mb-2">98%</div>
-                      <p className="text-gray-600">Excellent Security</p>
+                      <div className={`text-6xl font-bold mb-2 ${securityScore >= 80 ? "text-green-600" : securityScore >= 50 ? "text-amber-600" : "text-red-600"}`}>
+                        {securityScore}%
+                      </div>
+                      <p className="text-gray-600">
+                        {securityScore >= 80 ? "Excellent Security" : securityScore >= 50 ? "Good Security" : "Needs Attention"}
+                      </p>
                     </div>
-                    <Progress value={98} className="mb-4" />
+                    <Progress value={securityScore} className="mb-4" />
                     <div className="space-y-2 text-sm">
-                      <div className="flex items-center text-green-600">
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Two-factor authentication enabled
+                      <div className={`flex items-center ${twoFactorOn ? "text-green-600" : "text-gray-500"}`}>
+                        {twoFactorOn ? <CheckCircle className="h-4 w-4 mr-2" /> : <XCircle className="h-4 w-4 mr-2" />}
+                        Two-factor authentication {twoFactorOn ? "enabled" : "not enabled"}
                       </div>
-                      <div className="flex items-center text-green-600">
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Strong password policy
+                      <div className={`flex items-center ${hasPasskey ? "text-green-600" : "text-gray-500"}`}>
+                        {hasPasskey ? <CheckCircle className="h-4 w-4 mr-2" /> : <XCircle className="h-4 w-4 mr-2" />}
+                        Biometric passkey {hasPasskey ? "registered" : "not registered"}
                       </div>
-                      <div className="flex items-center text-green-600">
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Regular security updates
+                      <div className={`flex items-center ${passwordDays !== null && passwordDays <= 90 ? "text-green-600" : "text-gray-500"}`}>
+                        {passwordDays !== null && passwordDays <= 90 ? <CheckCircle className="h-4 w-4 mr-2" /> : <XCircle className="h-4 w-4 mr-2" />}
+                        Password changed within 90 days
                       </div>
                     </div>
                   </CardContent>
@@ -1149,6 +1258,87 @@ export default function Dashboard() {
           </Tabs>
         </div>
       </div>
+
+      {/* Two-Factor Authentication Modal */}
+      <Dialog open={show2faDialog} onOpenChange={(open) => { setShow2faDialog(open); if (!open) { setTwofaSetup(null); setTwofaCode(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Two-Factor Authentication</DialogTitle>
+            <DialogDescription>
+              {twoFactorOn
+                ? "2FA is enabled on your account. Enter your current authenticator code to disable it."
+                : "Add an authenticator app (Google Authenticator, Authy, etc.) for an extra layer of security at sign-in."}
+            </DialogDescription>
+          </DialogHeader>
+          {twoFactorOn ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="disable-2fa-code">Current authenticator code</Label>
+                <Input
+                  id="disable-2fa-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={twofaCode}
+                  onChange={(e) => setTwofaCode(e.target.value.replace(/\D/g, ""))}
+                  className="text-center text-lg tracking-[0.3em]"
+                />
+              </div>
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setShow2faDialog(false)}>Cancel</Button>
+                <Button
+                  variant="destructive"
+                  disabled={twofaCode.length < 6}
+                  onClick={handle2faDisable}
+                >
+                  Disable 2FA
+                </Button>
+              </div>
+            </div>
+          ) : twofaSetup ? (
+            <div className="space-y-4">
+              <div className="text-center">
+                <img src={twofaSetup.qrCode} alt="2FA QR code — scan with your authenticator app" className="mx-auto w-44 h-44 border rounded-lg" />
+                <p className="text-xs text-gray-500 mt-3">
+                  Or enter this secret manually:{" "}
+                  <span className="font-mono font-medium break-all text-gray-700">{twofaSetup.secret}</span>
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="enable-2fa-code">Verification code</Label>
+                <Input
+                  id="enable-2fa-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={twofaCode}
+                  onChange={(e) => setTwofaCode(e.target.value.replace(/\D/g, ""))}
+                  className="text-center text-lg tracking-[0.3em]"
+                />
+              </div>
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setShow2faDialog(false)}>Cancel</Button>
+                <Button disabled={twofaCode.length < 6} onClick={handle2faVerify}>
+                  Verify &amp; Enable
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600">
+                You'll scan a QR code with your authenticator app, then confirm a 6-digit code.
+                From then on, signing in requires both your password and that code.
+              </p>
+              <div className="flex justify-end space-x-2">
+                <Button type="button" variant="outline" onClick={() => setShow2faDialog(false)}>Cancel</Button>
+                <Button onClick={handle2faSetup}>Set up authenticator app</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Modals */}
       <TransferModal
