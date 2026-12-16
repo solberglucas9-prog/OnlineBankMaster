@@ -12,3 +12,4 @@ fix*.mjs
 cookies.txt
 final_cookies.txt
 test_cookies.txt
+.neon
